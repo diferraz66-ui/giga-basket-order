@@ -395,7 +395,7 @@ function Catalog() {
 
 function MinimumOrderNotice({ minimumItems }: { minimumItems: number }) {
   return (
-    <div className="flex justify-center bg-ink px-3 py-1.5">
+    <div className="hidden justify-center bg-ink px-3 py-1.5 md:flex">
       <MinimumOrderCapsule minimumItems={minimumItems} />
     </div>
   );
