@@ -6,7 +6,7 @@ import { ShoppingCart } from "lucide-react";
  *
  * Todo o espaçamento é em `em`, então a cápsula inteira escala com a fonte,
  * que é definida por clamp() em função da largura da tela. Assim ela continua
- * em uma única linha do celular ao desktop sem cortar o carrinho nem o "PIX".
+ * em duas linhas no mobile e em uma linha no desktop.
  */
 function PixIcon({ className }: { className?: string }) {
   return (
@@ -35,22 +35,22 @@ function Label({ children }: { children: React.ReactNode }) {
 export function MinimumOrderCapsule({ className = "", minimumItems = 10 }: { className?: string; minimumItems?: number }) {
   return (
     <div
-      className={`inline-flex max-w-full flex-row flex-nowrap items-center justify-center gap-[0.28em] whitespace-nowrap rounded-full border border-primary/70 bg-ink/40 px-[0.75em] py-[0.42em] leading-none tracking-[-0.02em] backdrop-blur-sm text-[length:clamp(6.6px,2.05vw,12px)] sm:min-h-9 sm:gap-[0.55em] sm:px-[1.2em] lg:min-h-10 ${className}`}
+      className={`flex max-w-full flex-col items-center justify-center gap-1 whitespace-normal rounded-full border border-primary/70 bg-ink/40 px-3 py-1.5 text-center leading-tight tracking-[-0.02em] backdrop-blur-sm text-[9.5px] sm:flex-row sm:flex-nowrap sm:gap-[0.55em] sm:whitespace-nowrap sm:px-[1.2em] sm:text-xs lg:min-h-10 ${className}`}
     >
-      <span className="flex shrink-0 items-center justify-center gap-[0.28em] whitespace-nowrap sm:gap-[0.55em]">
+      <span className="flex items-center justify-center gap-[0.28em] whitespace-nowrap sm:gap-[0.55em]">
         <ShoppingCart className="size-[1.4em] shrink-0 text-ink-foreground" />
-        <Label>Pedido mínimo:</Label>
-        <Badge>{minimumItems} itens</Badge>
+        <Label>PEDIDO MÍNIMO ON-LINE:</Label>
+        <Badge>{minimumItems} ITENS</Badge>
       </span>
 
       <span
         aria-hidden
-        className="mx-[0.4em] h-[1.4em] w-px shrink-0 bg-white/30 sm:mx-[0.9em] sm:h-[1.6em]"
+        className="hidden h-[1.4em] w-px shrink-0 bg-white/30 sm:mx-[0.9em] sm:block sm:h-[1.6em]"
       />
 
       <span className="flex shrink-0 items-center justify-center gap-[0.28em] whitespace-nowrap sm:gap-[0.55em]">
         <PixIcon className="size-[1.4em] shrink-0 text-pix" />
-        <Label>Pagamento somente via</Label>
+        <Label>PAGAMENTO SOMENTE VIA</Label>
         <Badge>Pix</Badge>
       </span>
     </div>
