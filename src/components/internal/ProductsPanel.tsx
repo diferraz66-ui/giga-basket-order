@@ -84,6 +84,7 @@ export function ProductsPanel() {
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
   const linkPhotoInput = useRef<HTMLInputElement>(null);
   const [linkPhotoSummary, setLinkPhotoSummary] = useState<{ linked: number; unmatched: string[] } | null>(null);
+  const [linkPhotoPreview, setLinkPhotoPreview] = useState<{ groups: Array<{ number: number; product: Tables<"products"> | null; files: File[] }>; skipped: string[] } | null>(null);
   const [linkPhotoProgress, setLinkPhotoProgress] = useState(0);
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -185,85 +186,78 @@ export function ProductsPanel() {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!files.length) return;
-
+    const grouped = new Map<number, File[]>();
+    const skipped: string[] = [];
+    const variantRank = (file: File) => {
+      const base = file.name.replace(/\.[^.]+$/, "").trim();
+      const suffix = base.match(/^0*\d+(.*)$/)?.[1] ?? "";
+      const variant = suffix.match(/^\s*\((\d+)\)/)?.[1] ?? suffix.match(/^[-_ ](\d+)$/)?.[1];
+      return variant ? Number(variant) : 0;
+    };
+    for (const file of files) {
+      if (!file.type.startsWith("image/")) { skipped.push(file.name); continue; }
+      const base = file.name.replace(/\.[^.]+$/, "").trim();
+      const match = base.match(/^0*(\d+)(?=$|[\s(_-])/);
+      const number = match ? Number.parseInt(match[1]!, 10) : NaN;
+      if (!Number.isSafeInteger(number) || number < 1) { skipped.push(file.name); continue; }
+      const list = grouped.get(number) ?? [];
+      list.push(file);
+      grouped.set(number, list);
+    }
+    for (const [number, list] of grouped) {
+      list.sort((a,b)=>variantRank(a)-variantRank(b)||a.name.localeCompare(b.name,"pt-BR",{numeric:true}));
+      if (list.length>3) { skipped.push(...list.slice(3).map(f=>f.name)); grouped.set(number,list.slice(0,3)); }
+    }
     setLinkPhotoProgress(0);
     setLinkPhotoSummary(null);
     setBulkProgress("Consultando produtos e sua numeração atual...");
-
     let databaseProducts: Tables<"products">[];
-    try {
-      databaseProducts = await fetchAllProductRows();
-    } catch {
-      setBulkProgress(null);
-      toast.error("Não foi possível consultar todos os produtos do estoque");
-      return;
-    }
-
-    // A numeração é compartilhada com a lista do Admin e inclui produtos ocultos.
-    const numberedProducts = assignActiveProductNumbers(databaseProducts);
-
-    const productByNumber = new Map<number, Tables<"products">>();
-    numberedProducts.forEach((product) => {
-      if (product.sequence !== null) productByNumber.set(product.sequence, product);
-    });
-
-    let linked = 0;
-    const unmatched: string[] = [];
-    const processedNumbers = new Set<number>();
-
-    for (const [index, file] of files.entries()) {
-      setBulkProgress(`Vinculando foto ${index + 1} de ${files.length}: ${file.name}`);
-
-      const basename = file.name.replace(/\.[^.]+$/, "").trim();
-      const numberMatch = basename.match(/^\s*(\d+)/);
-      const digits = numberMatch?.[1] ?? "";
-      const number = digits ? Number.parseInt(digits, 10) : NaN;
-      const product = Number.isSafeInteger(number) ? productByNumber.get(number) : undefined;
-
-      if (!file.type.startsWith("image/") || !product || processedNumbers.has(number)) {
-        unmatched.push(file.name);
-        setLinkPhotoProgress(Math.round(((index + 1) / files.length) * 100));
-        continue;
-      }
-
-      processedNumbers.add(number);
-      let uploadedPath: string | null = null;
-      try {
-        const optimized = { file: await optimizeProductImage(file) };
-        const path = `${product.id}/${crypto.randomUUID()}-${safeFilename(optimized.file.name)}`;
-        const { error: uploadError } = await supabase.storage
-          .from("product-images")
-          .upload(path, optimized.file, { contentType: optimized.file.type });
-        if (uploadError) throw uploadError;
-        uploadedPath = path;
-
-        const { error: updateError } = await supabase
-          .from("products")
-          .update({ image_url: path, image_key: null })
-          .eq("id", product.id);
-        if (updateError) throw updateError;
-
-        linked += 1;
-        toast.success(`✅ Foto vinculada ao produto #${String(number).padStart(2, "0")} (${product.name})`);
-      } catch {
-        if (uploadedPath) {
-          await supabase.storage.from("product-images").remove([uploadedPath]);
-        }
-        unmatched.push(file.name);
-      }
-
-      setLinkPhotoProgress(Math.round(((index + 1) / files.length) * 100));
-    }
-
+    try { databaseProducts=await fetchAllProductRows(); }
+    catch { setBulkProgress(null); toast.error("Não foi possível consultar todos os produtos do estoque"); return; }
+    const numberedProducts=assignActiveProductNumbers(databaseProducts);
+    const productByNumber=new Map<number,Tables<"products">>();
+    numberedProducts.forEach(product=>{if(product.sequence!==null)productByNumber.set(product.sequence,product);});
+    const groups=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([number,group])=>({number,product:productByNumber.get(number)??null,files:group}));
+    setLinkPhotoPreview({groups,skipped});
     setBulkProgress(null);
+  }
+
+  async function confirmLinkPhotos() {
+    if(!linkPhotoPreview)return;
+    setBulkProgress("Enviando fotos para o Storage...");
+    setLinkPhotoProgress(0);
+    const skipped=[...linkPhotoPreview.skipped];
+    let linked=0;
+    const total=linkPhotoPreview.groups.reduce((sum,g)=>sum+g.files.length,0);
+    let processed=0;
+    for(const group of linkPhotoPreview.groups){
+      if(!group.product){skipped.push(...group.files.map(f=>f.name));processed+=group.files.length;continue;}
+      const uploadedPaths:string[]=[];
+      try{
+        const uploaded=await Promise.all(group.files.map(async file=>{
+          const optimized=await optimizeProductImage(file);
+          const path=`${group.product!.id}/${crypto.randomUUID()}-${safeFilename(optimized.name)}`;
+          const {error}=await supabase.storage.from("product-images").upload(path,optimized,{contentType:optimized.type});
+          if(error)throw error;
+          uploadedPaths.push(path);return path;
+        }));
+        const {error}=await supabase.from("products").update({image_url:uploaded[0]!,image_key:null,imagens:uploaded.slice(1,3)}).eq("id",group.product.id);
+        if(error)throw error;
+        linked+=uploaded.length;
+      }catch{
+        if(uploadedPaths.length)await supabase.storage.from("product-images").remove(uploadedPaths);
+        skipped.push(...group.files.map(f=>f.name));
+      }
+      processed+=group.files.length;
+      setLinkPhotoProgress(total?Math.round(processed/total*100):100);
+      setBulkProgress(`Vinculando produto Nº ${group.number}...`);
+    }
+    setBulkProgress(null);
+    setLinkPhotoPreview(null);
     await reload();
-    setLinkPhotoSummary({ linked, unmatched });
-    if (unmatched.length > 0) {
-      toast.warning(`${unmatched.length} arquivo(s) sem correspondência ou com falha no vínculo`);
-    }
-    if (linked > 0) {
-      toast.success(`✅ ${linked} foto(s) vinculada(s) com sucesso pelos números!`);
-    }
+    setLinkPhotoSummary({linked,unmatched:skipped});
+    if(skipped.length)toast.warning(`${skipped.length} arquivo(s) excedente(s), sem produto ou com falha no vínculo`);
+    if(linked)toast.success(`✅ ${linked} foto(s) vinculada(s) com sucesso!`);
   }
 
   async function importPhotos(event: ChangeEvent<HTMLInputElement>) {
@@ -414,6 +408,20 @@ export function ProductsPanel() {
           </div>
         </div>
       )}
+      <Dialog open={linkPhotoPreview !== null} onOpenChange={(open)=>!open&&setLinkPhotoPreview(null)}>
+        <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+          <DialogHeader><DialogTitle>Prévia da vinculação de fotos</DialogTitle></DialogHeader>
+          {linkPhotoPreview && <div className="space-y-4">
+            {linkPhotoPreview.groups.map(group=><div key={group.number} className="rounded-lg border p-3">
+              <p className="text-sm font-semibold">Nº {group.number} · {group.product?.name??"Produto não encontrado"} — {group.files.length} foto(s)</p>
+              <ul className="mt-2 list-disc pl-5 text-xs">{group.files.map(file=><li key={file.name} className="break-all">{file.name}</li>)}</ul>
+              {!group.product&&<p className="mt-2 text-xs text-destructive">Não existe produto com este número.</p>}
+            </div>)}
+            {linkPhotoPreview.skipped.length>0&&<div className="rounded-lg border border-amber-500 p-3 text-sm"><p className="font-semibold">Aviso: {linkPhotoPreview.skipped.length} arquivo(s) não serão enviados</p><ul className="mt-1 list-disc pl-5">{linkPhotoPreview.skipped.map((name,i)=><li key={name+i} className="break-all">{name}</li>)}</ul></div>}
+            <div className="flex justify-end gap-2"><Button variant="outline" onClick={()=>setLinkPhotoPreview(null)}>Cancelar</Button><Button disabled={!linkPhotoPreview.groups.some(g=>g.product&&g.files.length)} onClick={()=>void confirmLinkPhotos()}>Confirmar envio</Button></div>
+          </div>}
+        </DialogContent>
+      </Dialog>
       <Dialog open={linkPhotoSummary !== null} onOpenChange={(open) => !open && setLinkPhotoSummary(null)}>
         <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
           <DialogHeader>
