@@ -19,8 +19,8 @@ export function CatalogHeader({ query, onQueryChange }: { query: string; onQuery
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 md:contents">
           <Logo eager className="w-[76px] shrink-0 sm:w-36 md:w-36" />
           <div className="min-w-0 flex-1 px-1 text-center md:hidden">
-            <p className="whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]">PEDIDO MÍNIMO ON-LINE: 7 ITENS</p>
-            <p className="whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]">PAGAMENTO SOMENTE VIA PIX</p>
+            <p className="flex flex-wrap items-center justify-center gap-1 whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]"><span>PEDIDO MÍNIMO ON-LINE:</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">7 ITENS</span></p>
+            <p className="flex flex-wrap items-center justify-center gap-1 whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]"><span>PAGAMENTO ON-LINE VIA</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">PIX</span></p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 md:hidden">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center [&_button]:!h-8 [&_button]:!w-8 [&_button]:!justify-center [&_button]:!gap-0 [&_button]:!p-0 [&_button_span]:hidden"><ShareMenu {...shareProps} label="Compartilhar" /></div>
