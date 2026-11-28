@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Copy, Loader2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { CheckCircle2, ClipboardList, Copy, Loader2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { store, type Product } from "@/data/catalog";
 import { RelatedSuggestionsDialog } from "./RelatedSuggestionsDialog";
+import { CustomerOrdersDialog } from "./CustomerOrdersDialog";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import {
@@ -46,6 +47,7 @@ export function CartSheet({ products }: { products: Product[] }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [done, setDone] = useState<{ number: number; link: string; message: string } | null>(null);
+  const [ordersOpen, setOrdersOpen] = useState(false);
   const progress = minimumOrderProgress(total, count, minimumItems);
 
   const identity: CheckoutIdentity | null =
@@ -156,6 +158,11 @@ export function CartSheet({ products }: { products: Product[] }) {
               <ShoppingCart className="size-5" /> Meu carrinho
             </SheetTitle>
           </SheetHeader>
+          <div className="border-b border-border px-4 py-3">
+            <Button variant="outline" className="h-10 w-full justify-center gap-2 font-bold" onClick={() => setOrdersOpen(true)}>
+              <ClipboardList className="size-4" /> Meus Pedidos
+            </Button>
+          </div>
           <div className="border-b border-primary/20 bg-primary/5 px-4 py-3 text-center text-xs font-semibold leading-relaxed text-foreground">
             💳 Pagamento somente via PIX
           </div>
@@ -327,6 +334,7 @@ export function CartSheet({ products }: { products: Product[] }) {
           setCheckoutOpen(true);
         }}
       />
+      <CustomerOrdersDialog open={ordersOpen} onOpenChange={setOrdersOpen} products={products} />
       <CheckoutAuthDialog
         open={checkoutOpen}
         onOpenChange={setCheckoutOpen}
