@@ -12,8 +12,8 @@ import { formatWhatsapp, normalizeWhatsapp } from "@/lib/phone";
 type Customer = { id: string; full_name: string; whatsapp: string; created_at: string | null };
 type Draft = { fullName: string; whatsapp: string };
 const emptyDraft: Draft = { fullName: "", whatsapp: "" };
-function validName(value: string) { return value.trim().split(/\\s+/).filter(Boolean).length >= 2; }
-function maskPhone(value: string) { const d=value.replace(/\\D/g,"").slice(0,11); if(!d)return ""; if(d.length<=2)return `(${d}`; if(d.length<=7)return `(${d.slice(0,2)}) ${d.slice(2)}`; return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`; }
+function validName(value: string) { return value.trim().split(/\s+/).filter(Boolean).length >= 2; }
+function maskPhone(value: string) { const d=value.replace(/\D/g,"").slice(0,11); if(!d)return ""; if(d.length<=2)return `(${d}`; if(d.length<=7)return `(${d.slice(0,2)}) ${d.slice(2)}`; return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`; }
 
 export function CustomersAdminPanel() {
   const [customers,setCustomers]=useState<Customer[]>([]);
@@ -22,7 +22,7 @@ export function CustomersAdminPanel() {
   const [deleteTarget,setDeleteTarget]=useState<Customer|null>(null); const [resetOpen,setResetOpen]=useState(false); const [resetText,setResetText]=useState(""); const [resetting,setResetting]=useState(false);
   const reload=useCallback(async()=>{setLoading(true);try{setCustomers(await adminListCustomersFn({data:{}}));}catch(error){toast.error(error instanceof Error?error.message:"Não foi possível carregar os clientes.");}finally{setLoading(false);}},[]);
   useEffect(()=>{void reload();},[reload]);
-  const visible=useMemo(()=>{const normalized=query.trim().toLowerCase();const digits=query.replace(/\\D/g,"");if(!normalized)return customers;return customers.filter(c=>c.full_name.toLowerCase().includes(normalized)||c.whatsapp.replace(/\\D/g,"").includes(digits));},[customers,query]);
+  const visible=useMemo(()=>{const normalized=query.trim().toLowerCase();const digits=query.replace(/\D/g,"");if(!normalized)return customers;return customers.filter(c=>c.full_name.toLowerCase().includes(normalized)||c.whatsapp.replace(/\D/g,"").includes(digits));},[customers,query]);
   function openNew(){setEditing(null);setDraft(emptyDraft);setModalOpen(true);}
   function openEdit(customer:Customer){setEditing(customer);setDraft({fullName:customer.full_name,whatsapp:formatWhatsapp(customer.whatsapp)});setModalOpen(true);}
   async function save(event:FormEvent){event.preventDefault();if(!validName(draft.fullName)){toast.error("Informe Nome e Sobrenome.");return;}if(!normalizeWhatsapp(draft.whatsapp)){toast.error("Informe um WhatsApp válido.");return;}setSaving(true);try{if(editing)await adminUpdateCustomerFn({data:{customerId:editing.id,fullName:draft.fullName.trim(),whatsapp:draft.whatsapp}});else await adminCreateCustomerFn({data:{fullName:draft.fullName.trim(),whatsapp:draft.whatsapp}});toast.success(editing?"Cadastro atualizado.":"Cliente cadastrado.");setModalOpen(false);await reload();}catch(error){toast.error(error instanceof Error?error.message:"Não foi possível salvar o cliente.");}finally{setSaving(false);}}
