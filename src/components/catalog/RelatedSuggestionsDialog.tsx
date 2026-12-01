@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "@/data/catalog";
 import { Button } from "@/components/ui/button";
