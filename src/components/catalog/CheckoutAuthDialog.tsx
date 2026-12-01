@@ -444,7 +444,7 @@ export function CheckoutAuthDialog({
 
           <Button type="submit" variant="cta" className="h-12 w-full text-base" disabled={busy}>
             {busy && <Loader2 className="animate-spin" />}
-            {identity
+            {currentIdentity
               ? "Confirmar e finalizar pedido"
               : isRecovery
                 ? "Confirmar nova senha"
