@@ -15,9 +15,9 @@ import { Logo } from "./Logo";
 export type CheckoutIdentity = { userId: string; fullName: string; whatsapp: string };
 export type CheckoutResult = { identity: CheckoutIdentity; delivery: DeliveryDetails };
 
-function validName(value: string) { return value.trim().split(/\\s+/).filter(Boolean).length >= 2; }
+function validName(value: string) { return value.trim().split(/\s+/).filter(Boolean).length >= 2; }
 function maskWhatsapp(value: string) {
-  const digits = value.replace(/\\D/g, "").slice(0, 11);
+  const digits = value.replace(/\D/g, "").slice(0, 11);
   if (!digits) return "";
   if (digits.length <= 2) return `(${digits}`;
   if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
