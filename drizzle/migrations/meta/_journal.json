@@ -148,6 +148,13 @@
       "when": 1795881443579,
       "tag": "0020_ensure_push_subscription_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796156788302,
+      "tag": "0021_tighten_push_and_store_settings_policies",
+      "breakpoints": true
     }
   ]
 }

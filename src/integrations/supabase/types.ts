@@ -19,6 +19,7 @@ export type Database = {
           id: number
           limite_minimo_pedido: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           limite_minimo_pedido?: number
@@ -43,7 +44,7 @@ export type Database = {
           delivery_city: string | null
           delivery_method: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           order_number: number
           paid_at: string | null
           payment_method: string
@@ -63,6 +64,7 @@ export type Database = {
           user_id: string
           van_contact: string | null
         }
+        ComputedFields: never
         Insert: {
           cancellation_reason?: string | null
           cancelled_at?: string | null
@@ -76,7 +78,7 @@ export type Database = {
           delivery_city?: string | null
           delivery_method?: string | null
           id?: string
-          items: Json
+          items: NonNullable<Json>
           order_number?: never
           paid_at?: string | null
           payment_method?: string
@@ -109,7 +111,7 @@ export type Database = {
           delivery_city?: string | null
           delivery_method?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           order_number?: never
           paid_at?: string | null
           payment_method?: string
@@ -137,6 +139,7 @@ export type Database = {
           id: string
           whatsapp_digits: string
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           id?: string
@@ -164,6 +167,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           comment: string
@@ -228,6 +232,7 @@ export type Database = {
           tags: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cadastrado_por?: string | null
           category: string
@@ -278,6 +283,7 @@ export type Database = {
           updated_at: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           accepts_offers?: boolean | null
           birth_date?: string | null
@@ -311,6 +317,7 @@ export type Database = {
           p256dh: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -346,6 +353,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -386,6 +394,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -418,7 +427,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      can_submit_product: { Args: never; Returns: boolean }
+      can_submit_product: { Args: Record<PropertyKey, never>; Returns: boolean }
       cancel_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: {
@@ -434,7 +443,7 @@ export type Database = {
           delivery_city: string | null
           delivery_method: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           order_number: number
           paid_at: string | null
           payment_method: string
@@ -476,7 +485,7 @@ export type Database = {
           delivery_city: string | null
           delivery_method: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           order_number: number
           paid_at: string | null
           payment_method: string
@@ -510,7 +519,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_active_admin: { Args: never; Returns: boolean }
+      is_active_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       save_push_subscription: {
         Args: {
           p_auth: string
@@ -535,7 +544,7 @@ export type Database = {
           delivery_city: string | null
           delivery_method: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           order_number: number
           paid_at: string | null
           payment_method: string
