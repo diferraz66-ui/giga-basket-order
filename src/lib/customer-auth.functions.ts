@@ -5,11 +5,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeWhatsapp, whatsappToLoginEmail } from "./phone";
 import { registerCustomer, resetCustomerPassword } from "./customer-auth.server";
 
-const isoDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
-const fullName = z.string().trim().min(2).max(120).refine((v) => v.trim().split(/\\s+/).filter(Boolean).length >= 2, "Informe Nome e Sobrenome.");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const fullName = z.string().trim().min(2).max(120).refine((v) => v.trim().split(/\s+/).filter(Boolean).length >= 2, "Informe Nome e Sobrenome.");
 const customerWhatsapp = z.string().max(30);
-const nameSchema = z.string().trim().min(2).max(120).refine((v) => v.split(/\\s+/).filter(Boolean).length >= 2, "Informe Nome e Sobrenome.");
-const digitsOnly = (v: string) => v.replace(/\\D/g, "");
+const nameSchema = z.string().trim().min(2).max(120).refine((v) => v.split(/\s+/).filter(Boolean).length >= 2, "Informe Nome e Sobrenome.");
+const digitsOnly = (v: string) => v.replace(/\D/g, "");
 const technicalPassword = (digits: string) => `GIGA-cliente-2026:${digits}`;
 
 async function requireAdmin(context: { supabase: any; userId: string }) {
@@ -35,7 +35,7 @@ export const loginOrRegisterCustomerFn = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ fullName: nameSchema, whatsapp: customerWhatsapp }).parse(input))
   .handler(async ({ data }) => {
     const digits = normalizeWhatsapp(data.whatsapp);
-    if (!digits || !/^55\\d{10,11}$/.test(digits)) throw new Error("Informe um WhatsApp válido com DDD.");
+    if (!digits || !/^55\d{10,11}$/.test(digits)) throw new Error("Informe um WhatsApp válido com DDD.");
     const email = whatsappToLoginEmail(digits);
     const password = technicalPassword(digits);
     const db = await getAdminClient();
