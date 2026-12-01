@@ -80,6 +80,7 @@ export function CheckoutAuthDialog({
   onComplete: (result: CheckoutResult) => void;
 }) {
   const [mode, setMode] = useState<AuthMode>("signup");
+  const [authenticatedIdentity, setAuthenticatedIdentity] = useState<CheckoutIdentity | null>(identity);
   const [fullName, setFullName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -128,7 +129,7 @@ export function CheckoutAuthDialog({
     };
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const currentIdentity = identity ?? authenticatedIdentity;\n\n  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setError(null);
@@ -300,7 +301,7 @@ export function CheckoutAuthDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {!identity && (
+          {!currentIdentity && (
             <>
               {!isRecovery && (
                 <div className="grid grid-cols-2 rounded-full bg-muted p-1" role="tablist" aria-label="Acesso do cliente">
@@ -433,91 +434,36 @@ export function CheckoutAuthDialog({
             </>
           )}
 
-          <fieldset className="space-y-3 border-t border-border pt-4">
-            <legend className="px-1 text-sm font-bold">Forma de recebimento *</legend>
-            <RadioGroup
-              value={deliveryMethod}
-              onValueChange={(value) => {
-                setDeliveryMethod(value as "pickup" | "van");
-                setError(null);
-              }}
-              className="gap-2"
-            >
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm font-bold has-checked:border-primary has-checked:bg-accent">
-                <RadioGroupItem value="pickup" id="delivery-pickup" className="mt-0.5" />
-                <Store className="mt-0.5 size-5 shrink-0 text-primary" />
-                <span>
-                  RETIRADA NA LOJA
-                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                    Santo Antônio de Jesus - BA
-                  </span>
-                </span>
-              </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm font-bold has-checked:border-primary has-checked:bg-accent">
-                <RadioGroupItem value="van" id="delivery-van" className="mt-0.5" />
-                <Truck className="mt-0.5 size-5 shrink-0 text-primary" />
-                <span>
-                  DESPACHO VIA VAN / TRANSPORTE
-                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                    Interior
-                  </span>
-                </span>
-              </label>
-            </RadioGroup>
-          </fieldset>
-
-          {deliveryMethod === "pickup" && (
-            <div className="space-y-3 rounded-xl bg-muted p-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="pickup-name">Nome completo de quem vai retirar *</Label>
-                <Input
-                  id="pickup-name"
-                  value={pickupName}
-                  onChange={(event) => setPickupName(event.target.value)}
-                  maxLength={100}
-                  autoComplete="name"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pickup-document">CPF ou RG de quem vai retirar *</Label>
-                <Input
-                  id="pickup-document"
-                  value={pickupDocument}
-                  onChange={(event) => setPickupDocument(event.target.value)}
-                  maxLength={30}
-                />
-              </div>
-            </div>
+          {currentIdentity && (
+            <>
+              <fieldset className="space-y-3 border-t border-border pt-4">
+                <legend className="px-1 text-sm font-bold">Forma de recebimento *</legend>
+                <RadioGroup value={deliveryMethod} onValueChange={(value) => { setDeliveryMethod(value as "pickup" | "van"); setError(null); }} className="gap-2">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm font-bold has-checked:border-primary has-checked:bg-accent">
+                    <RadioGroupItem value="pickup" id="delivery-pickup" className="mt-0.5" /><Store className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <span>RETIRADA NA LOJA<span className="mt-0.5 block text-xs font-normal text-muted-foreground">Santo Antônio de Jesus - BA</span></span>
+                  </label>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm font-bold has-checked:border-primary has-checked:bg-accent">
+                    <RadioGroupItem value="van" id="delivery-van" className="mt-0.5" /><Truck className="mt-0.5 size-5 shrink-0 text-primary" />
+                    <span>DESPACHO VIA VAN / TRANSPORTE<span className="mt-0.5 block text-xs font-normal text-muted-foreground">Interior</span></span>
+                  </label>
+                </RadioGroup>
+              </fieldset>
+              {deliveryMethod === "pickup" && (
+                <div className="space-y-3 rounded-xl bg-muted p-3">
+                  <div className="space-y-1.5"><Label htmlFor="pickup-name">Nome completo de quem vai retirar *</Label><Input id="pickup-name" value={pickupName} onChange={(event) => setPickupName(event.target.value)} maxLength={100} autoComplete="name" /></div>
+                  <div className="space-y-1.5"><Label htmlFor="pickup-document">CPF ou RG de quem vai retirar *</Label><Input id="pickup-document" value={pickupDocument} onChange={(event) => setPickupDocument(event.target.value)} maxLength={30} /></div>
+                </div>
+              )}
+              {deliveryMethod === "van" && (
+                <div className="space-y-3 rounded-xl bg-muted p-3">
+                  <p className="rounded-lg bg-accent px-3 py-2 text-sm font-bold text-accent-foreground">⚠️ Atenção: A despesa de retirada e transporte via Van é totalmente por conta do cliente.</p>
+                  <div className="space-y-1.5"><Label htmlFor="delivery-city">Cidade / Localidade de destino *</Label><Input id="delivery-city" value={deliveryCity} onChange={(event) => setDeliveryCity(event.target.value)} maxLength={100} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="van-contact">Nome / Contato da Van ou Transportador *</Label><Input id="van-contact" value={vanContact} onChange={(event) => setVanContact(event.target.value)} placeholder="Se ainda não souber, escreva: A combinar" maxLength={120} /></div>
+                </div>
+              )}
+            </>
           )}
-
-          {deliveryMethod === "van" && (
-            <div className="space-y-3 rounded-xl bg-muted p-3">
-              <p className="rounded-lg bg-accent px-3 py-2 text-sm font-bold text-accent-foreground">
-                ⚠️ Atenção: A despesa de retirada e transporte via Van é totalmente por conta do
-                cliente.
-              </p>
-              <div className="space-y-1.5">
-                <Label htmlFor="delivery-city">Cidade / Localidade de destino *</Label>
-                <Input
-                  id="delivery-city"
-                  value={deliveryCity}
-                  onChange={(event) => setDeliveryCity(event.target.value)}
-                  maxLength={100}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="van-contact">Nome / Contato da Van ou Transportador *</Label>
-                <Input
-                  id="van-contact"
-                  value={vanContact}
-                  onChange={(event) => setVanContact(event.target.value)}
-                  placeholder="Se ainda não souber, escreva: A combinar"
-                  maxLength={120}
-                />
-              </div>
-            </div>
-          )}
-
           {error && (
             <p role="alert" className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground">
               {error}
