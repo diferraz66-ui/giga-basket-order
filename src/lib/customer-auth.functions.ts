@@ -4,9 +4,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeWhatsapp, whatsappToLoginEmail } from "./phone";
 import { registerCustomer, resetCustomerPassword } from "./customer-auth.server";
 
-const date = z.string().regex(/^(?:\\d{4}-\\d{2}-\\d{2}(?:[Tt ].*)?|\\d{2}\\/\\d{2}\\/\\d{4})$/);
-const isoDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
-const fullName = z.string().trim().min(2).max(120).refine((v) => v.trim().split(/\\s+/).filter(Boolean).length >= 2, "Informe Nome e Sobrenome.");
+const date = z.string().regex(/^(?:\d{4}-\d{2}-\d{2}(?:[Tt ].*)?|\d{2}\/\d{2}\/\d{4})$/);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const fullName = z.string().trim().min(2).max(120).refine((v) => v.trim().split(/\s+/).filter(Boolean).length >= 2, "Informe Nome e Sobrenome.");
 const customerWhatsapp = z.string().max(30);
 
 async function requireAdmin(context: { supabase: any; userId: string }) {
