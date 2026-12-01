@@ -34,7 +34,7 @@ type AuthMode = "signup" | "signin" | "recovery";
 
 
 function hasFirstAndLastName(value: string) {
-  return value.trim().split(/\\s+/).filter(Boolean).length >= 2;
+  return value.trim().split(/\s+/).filter(Boolean).length >= 2;
 }
 
 function maskWhatsapp(value: string) {
