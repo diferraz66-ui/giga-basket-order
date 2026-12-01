@@ -325,6 +325,7 @@ export function CartSheet({ products }: { products: Product[] }) {
         products={products}
         cartItems={items}
         onAdd={(product) => add({ id: product.id, name: product.name, price: product.price, maxPerCustomer: product.maxPerCustomer })}
+        onQuantityChange={(product, quantity) => setQuantity(product.id, quantity, product.maxPerCustomer)}
         onContinue={() => {
           setSuggestionsOpen(false);
           if (session && !profile) {
