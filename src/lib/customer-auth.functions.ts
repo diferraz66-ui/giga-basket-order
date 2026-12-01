@@ -126,13 +126,17 @@ export const adminResetAllCustomersFn = createServerFn({ method: "POST" })
     ]);
     if (roleError || teamError) throw new Error("Não foi possível identificar as contas protegidas.");
     const protectedIds = new Set([...(admins ?? []).map((r) => r.user_id), ...(team ?? []).map((m) => m.user_id)]);
+    const { data: profiles, error: profileListError } = await db.from("profiles").select("id");
+    if (profileListError) throw new Error("Falha ao listar perfis. Nenhum reset foi iniciado.");
+    const customerProfileIds = (profiles ?? []).map((profile) => profile.id).filter((id) => !protectedIds.has(id));
     const customerIds = new Set<string>();
     let page = 0;
     while (true) {
       const { data: users, error } = await db.auth.admin.listUsers({ page: page + 1, perPage: 1000 });
       if (error) throw new Error("Falha ao listar contas Auth. Nenhum reset foi iniciado.");
-      for (const user of users.users) {
-        if (!protectedIds.has(user.id)) customerIds.add(user.id);
+      const listedAuthIds = new Set(users.users.map((user) => user.id));
+      for (const id of customerProfileIds) {
+        if (listedAuthIds.has(id)) customerIds.add(id);
       }
       if (users.users.length < 1000) break;
       page += 1;
