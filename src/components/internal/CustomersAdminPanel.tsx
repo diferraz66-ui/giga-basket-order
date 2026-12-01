@@ -31,7 +31,7 @@ export function CustomersAdminPanel() {
 
   const reload = useCallback(async () => {
     setLoading(true);
-    try { setCustomers(await adminListCustomersFn({})); }
+    try { setCustomers(await adminListCustomersFn({ data: {} })); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível carregar os clientes."); }
     finally { setLoading(false); }
   }, []);
@@ -55,8 +55,8 @@ export function CustomersAdminPanel() {
     }
     setSaving(true);
     try {
-      if (editing) await adminUpdateCustomerFn({ customerId: editing.id, fullName: draft.fullName.trim(), whatsapp: draft.whatsapp, birthDate: draft.birthDate, ...(draft.password ? { password: draft.password } : {}) });
-      else await adminCreateCustomerFn({ fullName: draft.fullName.trim(), whatsapp: draft.whatsapp, birthDate: draft.birthDate, password: draft.password });
+      if (editing) await adminUpdateCustomerFn({ data: { customerId: editing.id, fullName: draft.fullName.trim(), whatsapp: draft.whatsapp, birthDate: draft.birthDate, ...(draft.password ? { password: draft.password } : {}) } });
+      else await adminCreateCustomerFn({ data: { fullName: draft.fullName.trim(), whatsapp: draft.whatsapp, birthDate: draft.birthDate, password: draft.password } });
       toast.success(editing ? "Cadastro atualizado." : "Cliente cadastrado.");
       setModalOpen(false); await reload();
     } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível salvar o cliente."); }
@@ -66,7 +66,7 @@ export function CustomersAdminPanel() {
   async function remove() {
     if (!deleteTarget) return;
     setSaving(true);
-    try { await adminDeleteCustomerFn({ customerId: deleteTarget.id }); toast.success("Cadastro excluído."); setDeleteTarget(null); await reload(); }
+    try { await adminDeleteCustomerFn({ data: { customerId: deleteTarget.id } }); toast.success("Cadastro excluído."); setDeleteTarget(null); await reload(); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível excluir o cadastro."); }
     finally { setSaving(false); }
   }
@@ -74,7 +74,7 @@ export function CustomersAdminPanel() {
   async function resetAll() {
     if (resetText !== "ZERAR CLIENTES") return;
     setResetting(true);
-    try { const result = await adminResetAllCustomersFn({ confirmation: "ZERAR CLIENTES" }); toast.success(`${result.deleted} cadastro(s) removido(s).`); setResetOpen(false); setResetText(""); await reload(); }
+    try { const result = await adminResetAllCustomersFn({ data: { confirmation: "ZERAR CLIENTES" } }); toast.success(`${result.deleted} cadastro(s) removido(s).`); setResetOpen(false); setResetText(""); await reload(); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível zerar os cadastros."); }
     finally { setResetting(false); }
   }
