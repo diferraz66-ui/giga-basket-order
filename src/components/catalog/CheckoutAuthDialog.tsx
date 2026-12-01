@@ -33,6 +33,10 @@ export type CheckoutResult = {
 type AuthMode = "signup" | "signin" | "recovery";
 
 
+function hasFirstAndLastName(value: string) {
+  return value.trim().split(/\\s+/).filter(Boolean).length >= 2;
+}
+
 function maskWhatsapp(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 11);
   if (!digits) return "";
@@ -140,7 +144,7 @@ export function CheckoutAuthDialog({
       const phone = normalizeWhatsapp(whatsapp);
       const isoDate = birthDateToISO(birthDate);
       if (!phone) return setError("Informe um WhatsApp válido com DDD.");
-      if (fullName.trim().length < 3) return setError("Informe seu nome completo.");
+      if (!hasFirstAndLastName(fullName)) return setError("Informe Nome e Sobrenome.");
       if (!isoDate) return setError("Informe uma data de nascimento válida no formato DD/MM/AAAA.");
       if (password.length < 6) return setError("A nova senha precisa ter pelo menos 6 caracteres.");
       if (password !== passwordConfirm) return setError("As senhas não coincidem.");
