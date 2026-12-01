@@ -39,10 +39,10 @@ export async function registerCustomer(d: { full_name: string; whatsapp: string;
 
 function normalizeBirthDate(value: string): string | null {
   const input = value.trim();
-  const match = input.match(/^(\d{2})\\/(\d{2})\\/(\d{4})$/);
+  const match = input.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (match) return `${match[3]}-${match[2]}-${match[1]}`;
   const iso = input.match(/^(\d{4}-\d{2}-\d{2})(?:[Tt ].*)?$/);
-  return iso ? iso[1] : null;
+  return iso?.[1] ?? null;
 }
 
 function normalizePhoneDigits(value: string) {

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { registerCustomer, resetCustomerPassword } from "./customer-auth.server";
 
-const date = z.string().regex(/^(?:\d{4}-\d{2}-\d{2}(?:[Tt ].*)?|\d{2}\\/\d{2}\\/\d{4})$/);
+const date = z.string().regex(/^(?:\d{4}-\d{2}-\d{2}(?:[Tt ].*)?|\d{2}\/\d{2}\/\d{4})$/);
 
 export const registerCustomerFn = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({

@@ -423,8 +423,6 @@ export function CheckoutAuthDialog({
 
           {currentIdentity && (
             <>
-              {currentIdentity && (
-            <>
               <fieldset className="space-y-3 border-t border-border pt-4">
                 <legend className="px-1 text-sm font-bold">Forma de recebimento *</legend>
                 <RadioGroup value={deliveryMethod} onValueChange={(value) => { setDeliveryMethod(value as "pickup" | "van"); setError(null); }} className="gap-2">
