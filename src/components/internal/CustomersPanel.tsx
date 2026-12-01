@@ -51,7 +51,8 @@ export function CustomersPanel() {
   }
 
   return (
-    <section>
+    <section className="space-y-6">
+      <CustomersAdminPanel />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">{visible.length} de {customers.length} clientes</p>
         <Button variant="outline" onClick={exportCsv} disabled={visible.length === 0}><Download /> Exportar Excel (.CSV)</Button>
