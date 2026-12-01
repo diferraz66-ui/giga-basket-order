@@ -194,7 +194,7 @@ export function CheckoutAuthDialog({
 
     if (mode === "signup") {
       const isoDate = birthDateToISO(birthDate);
-      if (fullName.trim().length < 3) return setError("Informe seu nome completo.");
+      if (!hasFirstAndLastName(fullName)) return setError("Informe Nome e Sobrenome.");
       if (!isoDate) return setError("Informe uma data de nascimento válida no formato DD/MM/AAAA.");
       if (password.length < 6) return setError("A senha precisa ter pelo menos 6 caracteres.");
 
