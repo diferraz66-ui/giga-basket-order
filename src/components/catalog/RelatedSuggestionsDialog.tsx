@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, Plus, ShoppingBag } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "@/data/catalog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ export function RelatedSuggestionsDialog({
   products,
   cartItems,
   onAdd,
+  onQuantityChange,
   onContinue,
 }: {
   open: boolean;
@@ -19,21 +20,22 @@ export function RelatedSuggestionsDialog({
   products: Product[];
   cartItems: CartItem[];
   onAdd: (product: Product) => boolean;
+  onQuantityChange: (product: Product, quantity: number) => void;
   onContinue: () => void;
 }) {
-  const [addedIds, setAddedIds] = useState<string[]>([]);
+
   const suggestions = useMemo(() => {
-    const selectedIds = new Set([...cartItems.map((item) => item.id), ...addedIds]);
+
     const selectedCategories = new Set(
       cartItems
         .map((item) => products.find((product) => product.id === item.id)?.category)
         .filter((category): category is Product["category"] => Boolean(category)),
     );
-    const available = products.filter((product) => product.status === "available" && !selectedIds.has(product.id));
+    const available = products.filter((product) => product.status === "available");
     const sameCategory = available.filter((product) => selectedCategories.has(product.category));
     const complementary = available.filter((product) => !selectedCategories.has(product.category));
     return [...sameCategory, ...complementary].slice(0, 4);
-  }, [addedIds, cartItems, products]);
+  }, [cartItems, products]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -60,17 +62,38 @@ export function RelatedSuggestionsDialog({
                 </div>
                 <p className="mt-2 line-clamp-2 min-h-9 text-xs font-bold">{product.name}</p>
                 <p className="mt-1 font-display text-sm font-extrabold text-primary">{formatBRL(product.price)}</p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-2 h-9 w-full px-2 text-xs"
-                  disabled={addedIds.includes(product.id)}
-                  onClick={() => {
-                    if (onAdd(product)) setAddedIds((current) => [...current, product.id]);
-                  }}
-                >
-                  {addedIds.includes(product.id) ? <><Check className="size-3.5" /> Adicionado</> : <><Plus className="size-3.5" /> Adicionar</>}
-                </Button>
+                {(() => {
+                  const quantity = cartItems.find((item) => item.id === product.id)?.quantity ?? 0;
+                  return quantity === 0 ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-2 h-9 w-full px-2 text-xs"
+                      onClick={() => onAdd(product)}
+                    >
+                      <Plus className="size-3.5" /> Adicionar
+                    </Button>
+                  ) : (
+                    <div className="mt-2 flex h-9 w-full items-center justify-between rounded-full border border-border px-1">
+                      <button
+                        aria-label={`Diminuir ${product.name}`}
+                        className="flex size-7 items-center justify-center hover:text-primary"
+                        onClick={() => onQuantityChange(product, quantity - 1)}
+                      >
+                        <Minus className="size-3.5" />
+                      </button>
+                      <span className="w-6 text-center text-xs font-bold">{quantity}</span>
+                      <button
+                        aria-label={`Aumentar ${product.name}`}
+                        className="flex size-7 items-center justify-center hover:text-primary disabled:opacity-40"
+                        disabled={quantity >= 99 || (product.maxPerCustomer > 0 && quantity + 0 >= product.maxPerCustomer)}
+                        onClick={() => onAdd(product)}
+                      >
+                        <Plus className="size-3.5" />
+                      </button>
+                    </div>
+                  );
+                })()}
               </article>
             ))}
           </div>
