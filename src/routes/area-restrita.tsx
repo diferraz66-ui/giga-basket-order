@@ -13,7 +13,7 @@ import { OrdersPanel } from "@/components/internal/OrdersPanel";
 import { ProductsPanel } from "@/components/internal/ProductsPanel";
 import { QuickControlPanel } from "@/components/internal/QuickControlPanel";
 import { CustomersPanel } from "@/components/internal/CustomersPanel";
-import { CustomersAdminPanel } from "@/components/internal/CustomersAdminPanel";
+
 import { ReportsTeamPanel } from "@/components/internal/ReportsTeamPanel";
 import { BannersPanel } from "@/components/internal/BannersPanel";
 import { ReviewsPanel } from "@/components/internal/ReviewsPanel";
@@ -173,7 +173,7 @@ function StaffDashboard({ member, role, permissions }: { member: Tables<"team_me
   }, [member.user_id, role]);
   useEffect(() => {
     const saved = window.sessionStorage.getItem(`giga-internal-active-tab:${member.user_id}`) ?? window.sessionStorage.getItem("giga-internal-active-tab");
-    const allowed = role === "admin" ? ["orders", "products", "quick-control", "customers", "customer-admin", "reports", "banners", "reviews", "authorizations", "push-notifications"] : ["orders", ...(sellerAllowed ? ["seller-products"] : [])];
+    const allowed = role === "admin" ? ["orders", "products", "quick-control", "customers", "reports", "banners", "reviews", "authorizations", "push-notifications"] : ["orders", ...(sellerAllowed ? ["seller-products"] : [])];
     setActiveTab(!new URLSearchParams(window.location.search).has("pedido") && saved && allowed.includes(saved) ? saved : "orders");
   }, [member.user_id, role, sellerAllowed]);
   useEffect(() => {
@@ -247,7 +247,7 @@ function StaffDashboard({ member, role, permissions }: { member: Tables<"team_me
             <TabsTrigger value="orders" className="shrink-0 px-4 py-2.5">Pedidos</TabsTrigger>
             {role === "admin" && <TabsTrigger value="products" className="shrink-0 px-4 py-2.5">Produtos e Estoque</TabsTrigger>}
             {role === "admin" && <TabsTrigger value="quick-control" className="shrink-0 px-4 py-2.5">Controle Rápido (Lista)</TabsTrigger>}
-            {role === "admin" && <TabsTrigger value="customer-admin" className="shrink-0 px-4 py-2.5">Clientes</TabsTrigger>}
+            
             {role === "admin" && <TabsTrigger value="customers" className="shrink-0 px-4 py-2.5">Clientes GIGA</TabsTrigger>}
             {role === "admin" && <TabsTrigger value="reports" className="shrink-0 px-4 py-2.5">Relatórios e Equipe</TabsTrigger>}
             {role === "admin" && <TabsTrigger value="banners" className="shrink-0 px-4 py-2.5">Banners Topo</TabsTrigger>}
@@ -259,7 +259,7 @@ function StaffDashboard({ member, role, permissions }: { member: Tables<"team_me
           <TabsContent value="orders"><OrdersPanel role={role} permissions={permissions} targetOrder={typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("pedido") : null} /></TabsContent>
           {role === "admin" && <TabsContent value="products"><ProductsPanel /></TabsContent>}
           {role === "admin" && <TabsContent value="quick-control"><QuickControlPanel /></TabsContent>}
-          {role === "admin" && <TabsContent value="customer-admin"><CustomersAdminPanel /></TabsContent>}
+          
           {role === "admin" && <TabsContent value="customers"><CustomersPanel /></TabsContent>}
           {role === "admin" && <TabsContent value="reports"><ReportsTeamPanel /></TabsContent>}
           {role === "admin" && <TabsContent value="banners"><BannersPanel /></TabsContent>}
