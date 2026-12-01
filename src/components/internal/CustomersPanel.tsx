@@ -8,6 +8,7 @@ import { formatBRL } from "@/lib/order";
 import { formatDateTime, parseOrder, type Order } from "@/lib/operations";
 import { customersToCsv, filterCustomers, summarizeCustomers, type CustomerFilter, type CustomerSummary } from "@/lib/customers";
 import { formatWhatsapp } from "@/lib/phone";
+import { CustomersAdminPanel } from "@/components/internal/CustomersAdminPanel";
 
 const filters: Array<{ id: CustomerFilter; label: string }> = [
   { id: "all", label: "Todos" },
