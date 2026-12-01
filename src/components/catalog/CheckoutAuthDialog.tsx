@@ -168,8 +168,8 @@ export function CheckoutAuthDialog({
           setError("Sua senha foi redefinida, mas não foi possível entrar automaticamente. Volte à aba de acesso e entre com a nova senha.");
           return;
         }
+        setAuthenticatedIdentity({ userId: login.data.user.id, fullName: fullName.trim(), whatsapp: phone });
         toast.success("Senha redefinida com sucesso! Você já entrou na sua conta.");
-        onOpenChange(false);
       } catch (caught) {
         setError(getErrorMessage(caught));
       } finally {
