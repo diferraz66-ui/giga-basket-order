@@ -23,20 +23,24 @@ export function ProductCard({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const soldOut = product.status === "out_of_stock";
   const purchasedQuantity = purchasedQuantities[product.id] ?? 0;
-  const cartQuantity = items.find((item) => item.id === product.id)?.quantity ?? 0;
+  const hasVariants = [product.image, ...(product.images ?? []).filter((image) => image && image !== product.image)].slice(0, 3).length > 1;
+  const cartQuantity = items.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
   const quantity = cartQuantity + purchasedQuantity;
   const limitReached = isProductLimitReached(quantity, product.maxPerCustomer);
 
   function decreaseProduct() {
+    if (hasVariants) { setDetailsOpen(true); return; }
     setQuantity(product.id, cartQuantity - 1, product.maxPerCustomer);
   }
 
   function increaseProduct() {
+    if (hasVariants) { setDetailsOpen(true); return; }
     const added = add({ id: product.id, name: product.name, price: product.price, maxPerCustomer: product.maxPerCustomer });
     if (!added) return;
   }
 
   function addProduct() {
+    if (hasVariants) { setDetailsOpen(true); return; }
     if (limitReached) return;
     const added = add({
       id: product.id,
