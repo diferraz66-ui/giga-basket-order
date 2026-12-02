@@ -28,7 +28,9 @@ export function CategoryBar({
             key={c.id}
             type="button"
             onClick={() => onChange(active === c.id ? null : c.id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-3 text-sm font-semibold transition-colors ${!expanded && i >= 4 ? "hidden md:flex" : ""} ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-3 text-sm font-semibold transition-colors ${
+              !expanded && i >= 4 ? "hidden md:flex" : ""
+            } ${
               active === c.id ? "bg-primary text-primary-foreground" : "bg-white/10 text-white"
             }`}
           >
@@ -39,9 +41,11 @@ export function CategoryBar({
         {categories.length > 4 && (
           <button
             type="button"
-            onClick={() => setExpanded((value) => !value)}
+            onClick={() => setExpanded(value => !value)}
             aria-expanded={expanded}
-            className={`shrink-0 rounded-full border border-[#D4AF37]/60 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 ${!expanded ? (categories.length > 6 ? "md:flex" : "md:hidden") : ""}`}
+            className={`shrink-0 rounded-full border border-[#D4AF37]/60 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 ${
+              !expanded && categories.length > 6 ? "flex" : !expanded ? "md:hidden" : ""
+            }`}
           >
             {expanded ? "Ver menos" : "+ Ver mais categorias"}
           </button>
