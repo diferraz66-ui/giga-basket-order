@@ -13,15 +13,15 @@ export function CatalogHeader({ query, onQueryChange }: { query: string; onQuery
   const { session, profile, signOut } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const shareProps = { title: "GIGA SHOPPING — Tudo por R$ 7,50", text: "Confira nosso catálogo digital com preço único de R$ 7,50!", url: typeof window !== "undefined" ? window.location.origin : "" };
-  const accountButton = (
+  const accountButton = session ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" onClick={() => { if (!session) setAuthOpen(true); }} aria-label={session ? "Minha conta" : "Entrar ou acessar minha conta"} className="flex h-9 items-center gap-1 rounded-full border border-ink-foreground/30 px-3 text-xs font-bold text-ink-foreground md:h-10">
+        <button type="button" aria-label="Minha conta" className="flex h-9 items-center gap-1 rounded-full border border-ink-foreground/30 px-3 text-xs font-bold text-ink-foreground md:h-10">
           <User className="size-4" />
-          <span>{session ? (profile?.full_name ? `Olá, ${profile.full_name.split(" ")[0]}` : "Minha conta") : "Entrar / Cadastro"}</span>
+          <span>{profile?.full_name ? `Olá, ${profile.full_name.split(" ")[0]}` : "Minha conta"}</span>
         </button>
       </DropdownMenuTrigger>
-      {session && <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
           <p className="truncate font-bold">{profile?.full_name ?? "Cliente"}</p>
           {profile?.whatsapp && <p className="text-xs text-muted-foreground">{formatWhatsapp(profile.whatsapp)}</p>}
@@ -29,8 +29,13 @@ export function CatalogHeader({ query, onQueryChange }: { query: string; onQuery
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => window.dispatchEvent(new CustomEvent("giga:open-customer-orders"))}><ClipboardList className="size-4" /> Meus Pedidos</DropdownMenuItem>
         <DropdownMenuItem onClick={() => void signOut()}><LogOut className="size-4" /> Sair</DropdownMenuItem>
-      </DropdownMenuContent>}
+      </DropdownMenuContent>
     </DropdownMenu>
+  ) : (
+    <button type="button" onClick={() => setAuthOpen(true)} aria-label="Entrar ou acessar minha conta" className="flex h-9 items-center gap-1 rounded-full border border-ink-foreground/30 px-3 text-xs font-bold text-ink-foreground md:h-10">
+      <User className="size-4" />
+      <span>Entrar / Cadastro</span>
+    </button>
   );
   return (
     <header className="relative z-50 border-b border-[#D4AF37]/30 bg-[#111827] text-white">
