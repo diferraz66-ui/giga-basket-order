@@ -85,7 +85,7 @@ export function buildOrderMessage(args: {
 }) {
   const lines = args.items.map(
     (i) =>
-      `• ${i.quantity}x ${i.name}\n   ${formatBRL(i.price)} por unidade — Subtotal: ${formatBRL(i.price * i.quantity)}`,
+      `• ${i.quantity}x ${cartItemName(i)}\n   ${formatBRL(i.price)} por unidade — Subtotal: ${formatBRL(i.price * i.quantity)}`,
   );
   return [
     "*GIGA SHOPPING | NOVO PEDIDO*",
