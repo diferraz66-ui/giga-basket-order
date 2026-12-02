@@ -143,7 +143,7 @@ export function OrderCard({
   const dirty = itemSignature(items) !== itemSignature(order.items);
   const localTotal = cartTotal(items);
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-  const minimumOrderReached = totalQuantity >= 10 && localTotal >= 75;
+  const minimumOrderReached = totalQuantity >= 7 && localTotal >= 52.5;
   const proofValid = !dirty && hasValidProofForCurrentTotal(order);
   const searchResults = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("pt-BR");
@@ -207,7 +207,7 @@ export function OrderCard({
 
   async function updateStatus(status: OrderStatus) {
     if (status === "in_progress" && !minimumOrderReached && !canIgnoreMinimum) {
-      toast.error("O pedido precisa ter no mínimo 10 itens e R$ 75,00 para iniciar o atendimento.");
+      toast.error("O pedido precisa ter no mínimo 7 itens e R$ 52,50 para iniciar o atendimento.");
       return;
     }
     setBusy("status");
@@ -520,7 +520,7 @@ export function OrderCard({
 
           {!minimumOrderReached && (
             <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-3 text-sm font-semibold text-destructive">
-              ⚠️ Quantidade mínima não atingida: o pedido precisa ter no mínimo 10 itens (R$ 75,00) para iniciar o atendimento ou finalizar.
+              ⚠️ Quantidade mínima não atingida: o pedido precisa ter no mínimo 7 itens (R$ 52,50) para iniciar o atendimento ou finalizar.
             </p>
           )}
 
