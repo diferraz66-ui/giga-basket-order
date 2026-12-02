@@ -4,8 +4,8 @@ export type CartItem = {
   price: number;
   quantity: number;
   maxPerCustomer?: number;
-  variantIndex?: number;
-  selectedImageUrl?: string;
+  variantIndex?: number | undefined;
+  selectedImageUrl?: string | undefined;
 };
 
 export function cartLineKey(item: Pick<CartItem, "id" | "variantIndex">) {

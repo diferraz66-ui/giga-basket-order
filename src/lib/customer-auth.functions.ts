@@ -45,7 +45,7 @@ export const loginOrRegisterCustomerFn = createServerFn({ method: "POST" })
     if (userId) {
       const { error: authUpdateError } = await db.auth.admin.updateUserById(userId, { email, password, email_confirm: true, user_metadata: { full_name: data.fullName.trim(), whatsapp: digits } });
       if (authUpdateError) throw new Error("Não foi possível atualizar a autenticação.");
-      if (profile.full_name !== data.fullName.trim()) {
+      if (profile?.full_name !== data.fullName.trim()) {
         const { error } = await db.from("profiles").update({ full_name: data.fullName.trim(), whatsapp: digits }).eq("id", userId);
         if (error) throw new Error("Não foi possível atualizar o nome.");
       }

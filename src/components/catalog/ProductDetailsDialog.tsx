@@ -27,7 +27,7 @@ export function ProductDetailsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reviewSummary?: { average: number; count: number } | undefined;
-  initialOption?: number;
+  initialOption?: number | undefined;
 }) {
   const { add, setQuantity, items, purchasedQuantities } = useCart();
   const [selectedImage, setSelectedImage] = useState(initialOption && initialOption >= 1 && initialOption <= 3 ? initialOption - 1 : 0);
