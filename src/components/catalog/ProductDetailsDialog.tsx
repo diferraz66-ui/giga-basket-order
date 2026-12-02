@@ -14,25 +14,30 @@ import { ProductReviewForm } from "./ProductReviewForm";
 import { ProductImageZoom } from "./ProductImageZoom";
 import type { Product } from "@/data/catalog";
 import { useCart } from "@/lib/cart";
-import { formatBRL, isProductLimitReached, productLimitMessage } from "@/lib/order";
+import { cartLineKey, formatBRL, isProductLimitReached, productLimitMessage } from "@/lib/order";
 
 export function ProductDetailsDialog({
   product,
   open,
   onOpenChange,
   reviewSummary,
+  initialOption,
 }: {
   product: Product;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reviewSummary?: { average: number; count: number } | undefined;
+  initialOption?: number;
 }) {
   const { add, setQuantity, items, purchasedQuantities } = useCart();
-  const [selectedImage, setSelectedImage] = useState(0);
+  const [selectedImage, setSelectedImage] = useState(initialOption && initialOption >= 1 && initialOption <= 3 ? initialOption - 1 : 0);
   const gallery = [product.image, ...(product.images ?? []).filter((image) => image && image !== product.image)].slice(0, 3);
   const soldOut = product.status === "out_of_stock";
-  const cartQuantity = items.find((item) => item.id === product.id)?.quantity ?? 0;
-  const totalQuantity = cartQuantity + (purchasedQuantities[product.id] ?? 0);
+  const hasVariants = gallery.length > 1;
+  const selectedVariant = hasVariants ? selectedImage + 1 : undefined;
+  const selectedKey = cartLineKey({ id: product.id, variantIndex: selectedVariant });
+  const cartQuantity = items.find((item) => cartLineKey(item) === selectedKey)?.quantity ?? 0;
+  const totalQuantity = items.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity, 0) + (purchasedQuantities[product.id] ?? 0);
   const limitReached = isProductLimitReached(totalQuantity, product.maxPerCustomer);
 
   function addProduct() {
@@ -42,6 +47,7 @@ export function ProductDetailsDialog({
       name: product.name,
       price: product.price,
       maxPerCustomer: product.maxPerCustomer,
+      ...(hasVariants ? { variantIndex: selectedVariant, selectedImageUrl: gallery[selectedImage] } : {}),
     });
     if (added) toast.success(`${product.name} adicionado ao carrinho`);
   }
@@ -50,7 +56,7 @@ export function ProductDetailsDialog({
     <Dialog
       open={open}
       onOpenChange={(value) => {
-        if (value) setSelectedImage(0);
+        if (value) setSelectedImage(initialOption && initialOption >= 1 && initialOption <= 3 ? initialOption - 1 : 0);
         onOpenChange(value);
       }}
     >
@@ -63,6 +69,7 @@ export function ProductDetailsDialog({
                 <img src={image} alt={`${product.name}, foto ${index + 1}`} className="size-full object-contain p-1" />
               </button>)}
             </div>}
+            {hasVariants && <p className="text-xs font-bold text-primary">Opção {selectedImage + 1} selecionada</p>}
           </div>}
 
           <div className="flex min-w-0 flex-col gap-2">
@@ -74,7 +81,7 @@ export function ProductDetailsDialog({
                 {product.description}
               </DialogDescription>
             </DialogHeader>
-            <ShareMenu title={product.name} text={`${product.name} | R$ 7,50 na GIGA SHOPPING`} url={typeof window !== "undefined" ? `${window.location.origin}/?produto=${encodeURIComponent(product.id)}` : ""} label="Compartilhar produto" />
+            <ShareMenu title={product.name} text={`${product.name} | R$ 7,50 na GIGA SHOPPING`} url={typeof window !== "undefined" ? `${window.location.origin}/?produto=${encodeURIComponent(product.id)}${hasVariants ? `&opcao=${selectedImage + 1}` : ""}` : ""} label="Compartilhar produto" />
             <div className="mt-2 flex gap-2 rounded-xl bg-muted p-3 text-sm">
               <Ruler className="mt-0.5 size-5 shrink-0 text-primary" />
               <div>
@@ -107,10 +114,10 @@ export function ProductDetailsDialog({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={`Retirar uma unidade de ${product.name}`}
+                    aria-label={`Retirar uma unidade de ${product.name}${selectedVariant ? `, opção ${selectedVariant}` : ""}`}
                     className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
                     onClick={() =>
-                      setQuantity(product.id, cartQuantity - 1, product.maxPerCustomer)
+                      setQuantity(product.id, cartQuantity - 1, product.maxPerCustomer, selectedVariant)
                     }
                   >
                     <Minus />
@@ -126,7 +133,7 @@ export function ProductDetailsDialog({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={`Adicionar mais uma unidade de ${product.name}`}
+                    aria-label={`Adicionar mais uma unidade de ${product.name}${selectedVariant ? `, opção ${selectedVariant}` : ""}`}
                     className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
                     disabled={soldOut || limitReached}
                     onClick={addProduct}
