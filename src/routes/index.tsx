@@ -219,23 +219,44 @@ function Catalog() {
     return [...tagged, ...ranked].slice(0, 100);
   }, [products, salesByProduct]);
 
-  const categorySections = [
-    categories.find((item) => item.id === "cozinha")!,
-    categories.find((item) => item.id === "casa-decoracao")!,
-    categories.find((item) => item.id === "organizacao")!,
-    categories.find((item) => item.id === "utilidades")!,
-    categories.find((item) => item.id === "beleza")!,
-  ];
+  const categorySections = categories;
+
+  function scrollToCatalogStart() {
+    requestAnimationFrame(() => {
+      const target = document.getElementById("giga-catalog-products");
+      if (!target) return;
+      const header = document.querySelector(".sticky.top-0.z-50");
+      const headerHeight = header instanceof HTMLElement ? header.offsetHeight : 0;
+      const top = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    });
+  }
+
+  function handleCategoryChange(value: CategoryId | null) {
+    setCategory(value);
+    setBestSellersOpen(false);
+    scrollToCatalogStart();
+  }
+
+  function handleLogoClick() {
+    setCategory(null);
+    setQuery("");
+    setBestSellersOpen(false);
+    setSharedProduct(null);
+    setSharedOption(undefined);
+    window.history.replaceState({}, "", "/");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-cover bg-center bg-fixed bg-no-repeat" style={{ backgroundImage: "url('/bg-giga-red.webp')" }}>
       <div className="sticky top-0 z-50">
-        <CatalogHeader query={query} onQueryChange={setQuery} />
+        <CatalogHeader query={query} onQueryChange={setQuery} onLogoClick={handleLogoClick} />
         <MinimumOrderNotice minimumItems={minimumItems} />
-        <CategoryBar active={category} onChange={(value) => { setCategory(value); setBestSellersOpen(false); }} />
+        <CategoryBar active={category} onChange={handleCategoryChange} />
       </div>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4">
+      <main id="giga-catalog-products" className="mx-auto w-full max-w-7xl flex-1 px-4 scroll-mt-48">
         {filtering ? (
           <section className="pt-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -306,9 +327,7 @@ function Catalog() {
               </p>
             ) : (
               categorySections.map((item, index) => {
-                const categoryProducts = products
-                  .filter((product) => product.category === item.id && product.status === "available")
-                  .slice(0, 8);
+                const categoryProducts = products.filter((product) => product.category === item.id && product.status === "available");
                 if (!categoryProducts.length) return null;
                 return (
                   <section key={item.id} className="mt-8">
@@ -317,7 +336,7 @@ function Catalog() {
                         <span className="h-7 w-1.5 rounded-full bg-white" />
                         <h2 className="text-lg uppercase text-white sm:text-xl">{String(index + 1).padStart(2, "0")} {item.label}</h2>
                       </div>
-                      <button type="button" onClick={() => setCategory(item.id)} className="shrink-0 text-sm font-extrabold text-white hover:underline">Ver mais →</button>
+                      <button type="button" onClick={() => handleCategoryChange(item.id)} className="shrink-0 text-sm font-extrabold text-white hover:underline">Ver mais →</button>
                     </div>
                     <div className={view === "grid" ? "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" : "grid gap-3"}>
                       {categoryProducts.map((product) => (
