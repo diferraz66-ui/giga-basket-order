@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, ClipboardList, Copy, Loader2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -49,6 +49,12 @@ export function CartSheet({ products }: { products: Product[] }) {
   const [done, setDone] = useState<{ number: number; link: string; message: string } | null>(null);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const progress = minimumOrderProgress(total, count, minimumItems);
+
+  useEffect(() => {
+    const openOrders = () => setOrdersOpen(true);
+    window.addEventListener("giga:open-customer-orders", openOrders);
+    return () => window.removeEventListener("giga:open-customer-orders", openOrders);
+  }, []);
 
   const identity: CheckoutIdentity | null =
     session && profile
