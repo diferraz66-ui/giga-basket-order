@@ -34,6 +34,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import {
   cartTotal,
+  cartLineKey,
+  cartItemName,
   formatBRL,
   formatOrderNumber,
   isProductLimitReached,
@@ -139,7 +141,7 @@ export function OrderCard({
   }, [order.id, order.user_id]);
 
   const itemSignature = (list: OrderItem[]) =>
-    JSON.stringify(list.map(({ id, quantity }) => ({ id, quantity })));
+    JSON.stringify(list.map(({ id, quantity, variantIndex, selectedImageUrl }) => ({ id, quantity, variantIndex: variantIndex ?? null, selectedImageUrl: selectedImageUrl ?? null })));
   const dirty = itemSignature(items) !== itemSignature(order.items);
   const localTotal = cartTotal(items);
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -166,18 +168,17 @@ export function OrderCard({
     }
   }
 
-  function changeQuantity(id: string, delta: number) {
-    const selected = items.find((item) => item.id === id);
-    if (!selected) return;
-    const limit = products.find((product) => product.id === id)?.max_per_customer ?? 0;
-    const totalWithHistory = selected.quantity + (purchasedQuantities[id] ?? 0);
-    if (delta > 0 && isProductLimitReached(totalWithHistory, limit)) {
+  function changeQuantity(selected: OrderItem, delta: number) {
+    const key = cartLineKey(selected);
+    const limit = products.find((product) => product.id === selected.id)?.max_per_customer ?? 0;
+    const totalForProduct = items.filter((item) => item.id === selected.id).reduce((sum, item) => sum + item.quantity, 0);
+    if (delta > 0 && isProductLimitReached(totalForProduct + (purchasedQuantities[selected.id] ?? 0), limit)) {
       toast.error(productLimitMessage(limit));
       return;
     }
     setItems((current) =>
       current.map((item) =>
-        item.id === id
+        cartLineKey(item) === key
           ? { ...item, quantity: Math.max(1, Math.min(99, item.quantity + delta)) }
           : item,
       ),
@@ -256,7 +257,7 @@ export function OrderCard({
     setBusy("items");
     const { error } = await supabase.rpc("update_order_items", {
       p_order_id: order.id,
-      p_items: items.map(({ id, quantity }) => ({ id, quantity })),
+      p_items: items.map(({ id, quantity, variantIndex, selectedImageUrl }) => ({ id, quantity, ...(variantIndex ? { variantIndex, selectedImageUrl } : {}) })),
     });
     setBusy(null);
     if (error) {
@@ -398,16 +399,16 @@ export function OrderCard({
           <div className="mt-4 space-y-2 rounded-xl bg-muted p-3">
             {items.map((item) => (
               <div
-                key={item.id}
+                key={cartLineKey(item)}
                 className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-sm last:border-0 last:pb-0"
               >
                 <div className="min-w-40 flex-1">
-                  <p className="font-medium">{item.name}</p>
+                  <div className="flex items-center gap-2">{item.selectedImageUrl && <img src={item.selectedImageUrl} alt="" className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-1" />}<p className="font-medium">{cartItemName(item)}</p></div>
                   <p className="text-xs text-muted-foreground">
                     {formatBRL(item.price)} /unidade · {formatBRL(item.price * item.quantity)}
                   </p>
                   {isProductLimitReached(
-                    item.quantity + (purchasedQuantities[item.id] ?? 0),
+                    items.filter((entry) => entry.id === item.id).reduce((sum, entry) => sum + entry.quantity, 0) + (purchasedQuantities[item.id] ?? 0),
                     products.find((product) => product.id === item.id)?.max_per_customer ?? 0,
                   ) && (
                     <p role="alert" className="mt-1 text-xs font-bold text-primary">
@@ -425,7 +426,7 @@ export function OrderCard({
                     className="size-8"
                     aria-label={`Diminuir ${item.name}`}
                     disabled={item.quantity <= 1 || Boolean(busy)}
-                    onClick={() => changeQuantity(item.id, -1)}
+                    onClick={() => changeQuantity(item, -1)}
                   >
                     <Minus />
                   </Button>}
@@ -439,12 +440,12 @@ export function OrderCard({
                     disabled={
                       item.quantity >= 99 ||
                       isProductLimitReached(
-                        item.quantity + (purchasedQuantities[item.id] ?? 0),
+                        items.filter((entry) => entry.id === item.id).reduce((sum, entry) => sum + entry.quantity, 0) + (purchasedQuantities[item.id] ?? 0),
                         products.find((product) => product.id === item.id)?.max_per_customer ?? 0,
                       ) ||
                       Boolean(busy)
                     }
-                    onClick={() => changeQuantity(item.id, 1)}
+                    onClick={() => changeQuantity(item, 1)}
                   >
                     <Plus />
                   </Button>
@@ -456,7 +457,7 @@ export function OrderCard({
                     aria-label={`Remover ${item.name}`}
                     disabled={items.length === 1 || Boolean(busy)}
                     onClick={() =>
-                      setItems((current) => current.filter(({ id }) => id !== item.id))
+                      setItems((current) => current.filter((entry) => cartLineKey(entry) !== cartLineKey(item)))
                     }
                   >
                     <Trash2 />
@@ -652,9 +653,9 @@ export function OrderCard({
         <>
           <ul className="mt-4 divide-y divide-border rounded-xl bg-muted px-3 text-sm">
             {order.items.map((item) => (
-              <li key={item.id} className="flex justify-between gap-3 py-2">
+              <li key={cartLineKey(item)} className="flex items-center justify-between gap-3 py-2">
                 <span>
-                  {item.quantity}x {item.name}
+                  <span className="flex items-center gap-2">{item.selectedImageUrl && <img src={item.selectedImageUrl} alt="" className="size-10 rounded-md border border-border bg-white object-contain p-1" />}{item.quantity}x {cartItemName(item)}</span>
                   <small className="block text-xs text-muted-foreground">
                     {formatBRL(item.price)} /unidade
                   </small>
