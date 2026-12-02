@@ -4,7 +4,17 @@ export type CartItem = {
   price: number;
   quantity: number;
   maxPerCustomer?: number;
+  variantIndex?: number;
+  selectedImageUrl?: string;
 };
+
+export function cartLineKey(item: Pick<CartItem, "id" | "variantIndex">) {
+  return `${item.id}::${item.variantIndex ?? 0}`;
+}
+
+export function cartItemName(item: CartItem) {
+  return item.variantIndex ? `${item.name} · Opção ${item.variantIndex}` : item.name;
+}
 
 export type DeliveryDetails =
   | {
