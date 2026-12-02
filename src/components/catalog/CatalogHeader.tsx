@@ -65,15 +65,15 @@ export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: st
       <div className="mx-auto flex max-w-6xl flex-col px-0 pt-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-4 md:px-5 md:py-2">
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 md:contents">
           <button type="button" onClick={onLogoClick} aria-label="Voltar ao início da GIGA SHOPPING" className="w-[76px] shrink-0 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-36 md:w-36"><Logo eager className="w-full" /></button>
-          <div className="relative mx-1 flex min-w-0 flex-1 flex-col justify-center md:hidden">
-            <img src="/badge-aviso-topo.png" alt="" className="h-auto w-full select-none object-contain pointer-events-none" />
+          <div className="relative flex-1 min-w-0 max-w-[235px] mx-auto aspect-[3.1/1] md:hidden">
+            <img src="/badge-aviso-topo.png.jpg?v=2" alt="" className="w-full h-full object-contain block select-none pointer-events-none" />
             <div className="absolute inset-0 flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1 pl-[16%] pr-[7%] pt-[6%]">
-                <span className="whitespace-nowrap text-[7.5px] font-extrabold leading-none text-[#111] min-[390px]:text-[8.5px]">PEDIDO MÍNIMO ON-LINE</span>
-                <span className="flex-1 whitespace-nowrap text-center text-[8px] font-black leading-none text-white min-[390px]:text-[9px]">{minItems} ITENS</span>
+                <span className="whitespace-nowrap text-[#111] font-extrabold text-[7px] min-[390px]:text-[8px] leading-none">PEDIDO MÍNIMO ON-LINE</span>
+                <span className="flex-1 whitespace-nowrap text-center text-white font-black text-[7.5px] min-[390px]:text-[8.5px] leading-none">{minItems} ITENS</span>
               </div>
               <div className="flex items-center justify-center pb-[6%] pl-[16%] pr-[8%]">
-                <span className="whitespace-nowrap text-[7.5px] font-extrabold leading-none tracking-tight text-white min-[390px]:text-[8.5px]">PAGAMENTO ON-LINE VIA PIX</span>
+                <span className="whitespace-nowrap text-white font-extrabold text-[7px] min-[390px]:text-[8px] leading-none">PAGAMENTO ON-LINE VIA PIX</span>
               </div>
             </div>
           </div>
