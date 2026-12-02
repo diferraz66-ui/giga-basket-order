@@ -71,7 +71,7 @@ function getOrderItemImage(item: OrderItem, products: CatalogProduct[]) {
   const variantUrl = optionNumber && optionNumber >= 1
     ? validUrl(product?.resolvedImages?.[optionNumber - 1])
     : undefined;
-  return { src: savedUrl ?? variantUrl ?? validUrl(product?.resolvedImages?.[0]), fallbackSrc: validUrl(product?.image_url) };
+  return { src: savedUrl ?? variantUrl ?? validUrl(product?.resolvedImages?.[0]), fallbackSrc: validUrl(product?.resolvedImages?.[0]) };
 }
 
 function OrderItemThumbnail({ src, fallbackSrc, className = "w-12 h-12 rounded-lg object-cover border border-border bg-muted shrink-0" }: { src?: string; fallbackSrc?: string; className?: string }) {
