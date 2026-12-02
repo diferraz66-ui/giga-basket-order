@@ -332,8 +332,14 @@ export function CartSheet({ products }: { products: Product[] }) {
         onOpenChange={setSuggestionsOpen}
         products={products}
         cartItems={items}
-        onAdd={(product) => add({ id: product.id, name: product.name, price: product.price, maxPerCustomer: product.maxPerCustomer })}
-        onQuantityChange={(product, quantity) => setQuantity(product.id, quantity, product.maxPerCustomer)}
+        onAdd={(product) => {
+          const images = [product.image, ...(product.images ?? []).filter((image) => image && image !== product.image)].slice(0, 3);
+          return add({ id: product.id, name: product.name, price: product.price, maxPerCustomer: product.maxPerCustomer, ...(images.length > 1 ? { variantIndex: 1, selectedImageUrl: images[0] } : {}) });
+        }}
+        onQuantityChange={(product, quantity) => {
+          const images = [product.image, ...(product.images ?? []).filter((image) => image && image !== product.image)].slice(0, 3);
+          setQuantity(product.id, quantity, product.maxPerCustomer, images.length > 1 ? 1 : undefined);
+        }}
         onContinue={() => {
           setSuggestionsOpen(false);
           if (session && !profile) {
