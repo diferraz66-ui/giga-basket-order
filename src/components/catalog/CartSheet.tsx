@@ -233,7 +233,7 @@ export function CartSheet({ products }: { products: Product[] }) {
                       <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex items-start justify-between gap-2">
                           <p className="line-clamp-2 text-sm font-bold leading-tight">
-                            {item.name}
+                            {cartItemName(item)}
                           </p>
                           <button
                             aria-label={`Remover ${item.name}`}
