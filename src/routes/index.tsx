@@ -14,6 +14,7 @@ import { assignActiveProductNumbers, useCatalogProducts } from "@/lib/products";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { CatalogHeader } from "@/components/catalog/CatalogHeader";
+import { Logo } from "@/components/catalog/Logo";
 import { CategoryBar } from "@/components/catalog/CategoryBar";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { ProductCard } from "@/components/catalog/ProductCard";
@@ -352,7 +353,7 @@ function Catalog() {
       </main>
 
       <footer className="mt-12 bg-[#111827] px-5 py-8 text-center text-xs text-white/70">
-        <p className="font-display text-sm font-extrabold text-white">GIGA SHOPPING</p>
+        <Logo className="mx-auto w-36" />
         <p className="mt-1">Catálogo digital · Pedidos pelo WhatsApp</p>
         <div className="mt-4 flex justify-center">
           <MinimumOrderCapsule minimumItems={minimumItems} />
