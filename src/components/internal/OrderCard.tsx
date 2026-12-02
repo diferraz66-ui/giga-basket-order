@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Minus,
   Paperclip,
+  Package,
   Play,
   Plus,
   Search,
@@ -54,10 +55,34 @@ import { hasValidProofForCurrentTotal } from "@/lib/payment-proof";
 import { manualReleasePaymentProof, uploadPaymentProof } from "@/lib/orders.functions";
 import { orderStatusLabels, type OrderStatus, type StaffRole } from "@/lib/staff";
 
-type CatalogProduct = Pick<Tables<"products">, "id" | "name" | "price" | "status" | "max_per_customer">;
+type CatalogProduct = Pick<Tables<"products">, "id" | "name" | "price" | "status" | "max_per_customer" | "image_url" | "imagens">;\ntype OrderItemWithImages = OrderItem & { variant_image_url?: string | null; image_url?: string | null; variant_label?: string | null; variant_index?: number | null };
 type BusyAction = "status" | "items" | "proof" | "finalize" | "cancel" | "delete" | null;
 type TeamMemberPermissions = { active:boolean; pode_ver_todos_pedidos:boolean; pode_editar_pedidos:boolean; pode_cancelar_pedidos:boolean; pode_ignorar_pedido_minimo:boolean; pode_anexar_pix:boolean; pode_enviar_orientacoes_pix:boolean; pode_cadastrar_produtos:boolean; pode_alterar_status_produtos:boolean; pode_ver_totais_financeiros:boolean; };
 const permissionDefaults: TeamMemberPermissions = { active:true, pode_ver_todos_pedidos:true, pode_editar_pedidos:true, pode_cancelar_pedidos:true, pode_ignorar_pedido_minimo:true, pode_anexar_pix:true, pode_enviar_orientacoes_pix:true, pode_cadastrar_produtos:true, pode_alterar_status_produtos:true, pode_ver_totais_financeiros:true };
+
+function getOrderItemImage(item: OrderItem, products: CatalogProduct[]) {
+  const imageItem = item as OrderItemWithImages;
+  const product = products.find((entry) => entry.id === item.id);
+  const validUrl = (value: string | null | undefined) => typeof value === "string" && value.trim() ? value.trim() : undefined;
+  const savedUrl = validUrl(imageItem.variant_image_url) ?? validUrl(imageItem.selectedImageUrl) ?? validUrl(imageItem.image_url);
+  const labelIndex = imageItem.variant_label?.match(/(?:opção|option)\\s*(\\d+)/i)?.[1];
+  const optionNumber = imageItem.variantIndex ?? imageItem.variant_index ?? (labelIndex ? Number(labelIndex) : undefined);
+  const variantUrl = optionNumber && optionNumber >= 1
+    ? validUrl(product?.imagens?.[optionNumber - 1])
+    : undefined;
+  return { src: savedUrl ?? variantUrl ?? validUrl(product?.image_url), fallbackSrc: validUrl(product?.image_url) };
+}
+
+function OrderItemThumbnail({ src, fallbackSrc, className = "w-12 h-12 rounded-lg object-cover border border-border bg-muted shrink-0" }: { src?: string; fallbackSrc?: string; className?: string }) {
+  const [currentSrc, setCurrentSrc] = useState(src ?? fallbackSrc);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setCurrentSrc(src ?? fallbackSrc); setFailed(false); }, [src, fallbackSrc]);
+  if (!currentSrc || failed) return <span aria-hidden="true" className={`${className} flex items-center justify-center text-muted-foreground`}><Package className="size-5" /></span>;
+  return <img src={currentSrc} alt="" className={className} onError={() => {
+    if (fallbackSrc && currentSrc !== fallbackSrc) setCurrentSrc(fallbackSrc);
+    else setFailed(true);
+  }} />;
+}
 
 export function OrderCard({
   order,
@@ -403,7 +428,7 @@ export function OrderCard({
                 className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-sm last:border-0 last:pb-0"
               >
                 <div className="min-w-40 flex-1">
-                  <div className="flex items-center gap-2">{item.selectedImageUrl && <img src={item.selectedImageUrl} alt="" className="size-12 shrink-0 rounded-lg border border-border bg-white object-contain p-1" />}<p className="font-medium">{cartItemName(item)}</p></div>
+                  <div className="flex items-center gap-2"><OrderItemThumbnail {...getOrderItemImage(item, products)} /><p className="font-medium">{cartItemName(item)}</p></div>
                   <p className="text-xs text-muted-foreground">
                     {formatBRL(item.price)} /unidade · {formatBRL(item.price * item.quantity)}
                   </p>
@@ -655,7 +680,7 @@ export function OrderCard({
             {order.items.map((item) => (
               <li key={cartLineKey(item)} className="flex items-center justify-between gap-3 py-2">
                 <span>
-                  <span className="flex items-center gap-2">{item.selectedImageUrl && <img src={item.selectedImageUrl} alt="" className="size-10 rounded-md border border-border bg-white object-contain p-1" />}{item.quantity}x {cartItemName(item)}</span>
+                  <span className="flex items-center gap-2"><OrderItemThumbnail {...getOrderItemImage(item, products)} className="w-12 h-12 rounded-lg object-cover border border-border bg-muted shrink-0" />{item.quantity}x {cartItemName(item)}</span>
                   <small className="block text-xs text-muted-foreground">
                     {formatBRL(item.price)} /unidade
                   </small>
