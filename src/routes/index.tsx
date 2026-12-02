@@ -68,6 +68,7 @@ function Catalog() {
   const [salesByProduct, setSalesByProduct] = useState<Record<string, number>>({});
   const [minimumItems, setMinimumItems] = useState(7);
   const [sharedProduct, setSharedProduct] = useState<Product | null>(null);
+  const [sharedOption, setSharedOption] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
@@ -124,17 +125,24 @@ function Catalog() {
 
   useEffect(() => {
     if (!products.length) return;
-    const productId = new URLSearchParams(window.location.search).get("produto");
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get("produto");
     if (!productId) return;
+    const option = Number(params.get("opcao"));
     const match = products.find(product => product.id === productId);
-    if (match) setSharedProduct(match);
+    if (match) {
+      setSharedProduct(match);
+      setSharedOption(Number.isInteger(option) && option >= 1 && option <= 3 ? option : undefined);
+    }
   }, [products]);
 
   function closeSharedProduct(open: boolean) {
     setSharedProduct(open ? sharedProduct : null);
+    if (!open) setSharedOption(undefined);
     if (!open) {
       const url = new URL(window.location.href);
       url.searchParams.delete("produto");
+      url.searchParams.delete("opcao");
       window.history.replaceState({}, "", url);
     }
   }
@@ -385,7 +393,7 @@ function Catalog() {
         </div>
       )}
       <CartSheet products={products} />
-      {sharedProduct && <ProductDetailsDialog product={sharedProduct} open={!!sharedProduct} onOpenChange={closeSharedProduct} reviewSummary={reviewStats[sharedProduct.id]} />}
+      {sharedProduct && <ProductDetailsDialog product={sharedProduct} open={!!sharedProduct} onOpenChange={closeSharedProduct} reviewSummary={reviewStats[sharedProduct.id]} initialOption={sharedOption} />}
       <StoreWelcomeDialog />
       <StoreInfoDialogs />
       <PushNotificationPrompt />
