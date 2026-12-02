@@ -55,7 +55,8 @@ import { hasValidProofForCurrentTotal } from "@/lib/payment-proof";
 import { manualReleasePaymentProof, uploadPaymentProof } from "@/lib/orders.functions";
 import { orderStatusLabels, type OrderStatus, type StaffRole } from "@/lib/staff";
 
-type CatalogProduct = Pick<Tables<"products">, "id" | "name" | "price" | "status" | "max_per_customer" | "image_url" | "imagens">;\ntype OrderItemWithImages = OrderItem & { variant_image_url?: string | null; image_url?: string | null; variant_label?: string | null; variant_index?: number | null };
+type CatalogProduct = Pick<Tables<"products">, "id" | "name" | "price" | "status" | "max_per_customer" | "image_url" | "imagens">;
+type OrderItemWithImages = OrderItem & { variant_image_url?: string | null; image_url?: string | null; variant_label?: string | null; variant_index?: number | null };
 type BusyAction = "status" | "items" | "proof" | "finalize" | "cancel" | "delete" | null;
 type TeamMemberPermissions = { active:boolean; pode_ver_todos_pedidos:boolean; pode_editar_pedidos:boolean; pode_cancelar_pedidos:boolean; pode_ignorar_pedido_minimo:boolean; pode_anexar_pix:boolean; pode_enviar_orientacoes_pix:boolean; pode_cadastrar_produtos:boolean; pode_alterar_status_produtos:boolean; pode_ver_totais_financeiros:boolean; };
 const permissionDefaults: TeamMemberPermissions = { active:true, pode_ver_todos_pedidos:true, pode_editar_pedidos:true, pode_cancelar_pedidos:true, pode_ignorar_pedido_minimo:true, pode_anexar_pix:true, pode_enviar_orientacoes_pix:true, pode_cadastrar_produtos:true, pode_alterar_status_produtos:true, pode_ver_totais_financeiros:true };
@@ -65,7 +66,7 @@ function getOrderItemImage(item: OrderItem, products: CatalogProduct[]) {
   const product = products.find((entry) => entry.id === item.id);
   const validUrl = (value: string | null | undefined) => typeof value === "string" && value.trim() ? value.trim() : undefined;
   const savedUrl = validUrl(imageItem.variant_image_url) ?? validUrl(imageItem.selectedImageUrl) ?? validUrl(imageItem.image_url);
-  const labelIndex = imageItem.variant_label?.match(/(?:opção|option)\\s*(\\d+)/i)?.[1];
+  const labelIndex = imageItem.variant_label?.match(/(?:opção|option)\s*(\d+)/i)?.[1];
   const optionNumber = imageItem.variantIndex ?? imageItem.variant_index ?? (labelIndex ? Number(labelIndex) : undefined);
   const variantUrl = optionNumber && optionNumber >= 1
     ? validUrl(product?.imagens?.[optionNumber - 1])
