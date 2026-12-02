@@ -69,9 +69,9 @@ function getOrderItemImage(item: OrderItem, products: CatalogProduct[]) {
   const labelIndex = imageItem.variant_label?.match(/(?:opção|option)\s*(\d+)/i)?.[1];
   const optionNumber = imageItem.variantIndex ?? imageItem.variant_index ?? (labelIndex ? Number(labelIndex) : undefined);
   const variantUrl = optionNumber && optionNumber >= 1
-    ? validUrl(product?.imagens?.[optionNumber - 1])
+    ? validUrl(product?.resolvedImages?.[optionNumber - 1])
     : undefined;
-  return { src: savedUrl ?? variantUrl ?? validUrl(product?.image_url), fallbackSrc: validUrl(product?.image_url) };
+  return { src: savedUrl ?? variantUrl ?? validUrl(product?.resolvedImages?.[0]), fallbackSrc: validUrl(product?.image_url) };
 }
 
 function OrderItemThumbnail({ src, fallbackSrc, className = "w-12 h-12 rounded-lg object-cover border border-border bg-muted shrink-0" }: { src?: string; fallbackSrc?: string; className?: string }) {
