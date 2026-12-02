@@ -16,9 +16,9 @@ export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: st
   const accountButton = session ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Minha conta" className="flex h-9 items-center gap-1 rounded-full border border-ink-foreground/30 px-3 text-xs font-bold text-ink-foreground md:h-10">
+        <button type="button" aria-label="Minha conta" className="flex h-8 w-8 items-center justify-center rounded-full border border-ink-foreground/30 p-0 text-xs font-bold text-ink-foreground md:h-10 md:w-auto md:gap-1 md:rounded-full md:px-3">
           <User className="size-4" />
-          <span>{profile?.full_name ? `Olá, ${profile.full_name.split(" ")[0]}` : "Minha conta"}</span>
+          <span className="hidden md:inline">{profile?.full_name ? `Olá, ${profile.full_name.split(" ")[0]}` : "Minha conta"}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -32,9 +32,9 @@ export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: st
       </DropdownMenuContent>
     </DropdownMenu>
   ) : (
-    <button type="button" onClick={() => setAuthOpen(true)} aria-label="Entrar ou acessar minha conta" className="flex h-9 items-center gap-1 rounded-full border border-ink-foreground/30 px-3 text-xs font-bold text-ink-foreground md:h-10">
+    <button type="button" onClick={() => setAuthOpen(true)} aria-label="Entrar ou Cadastro" className="flex h-8 w-8 items-center justify-center rounded-full border border-ink-foreground/30 p-0 text-xs font-bold text-ink-foreground md:h-10 md:w-auto md:gap-1 md:rounded-full md:px-3">
       <User className="size-4" />
-      <span>Entrar / Cadastro</span>
+      <span className="hidden md:inline">Entrar / Cadastro</span>
     </button>
   );
   return (
@@ -43,8 +43,8 @@ export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: st
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 md:contents">
           <button type="button" onClick={onLogoClick} aria-label="Voltar ao início da GIGA SHOPPING" className="w-[76px] shrink-0 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-36 md:w-36"><Logo eager className="w-full" /></button>
           <div className="min-w-0 flex-1 px-1 text-center md:hidden">
-            <p className="flex flex-wrap items-center justify-center gap-1 whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]"><span>PEDIDO MÍNIMO ON-LINE:</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">7 ITENS</span></p>
-            <p className="flex flex-wrap items-center justify-center gap-1 whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]"><span>PAGAMENTO ON-LINE VIA</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">PIX</span></p>
+            <p className="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap text-[8px] font-extrabold uppercase leading-tight tracking-[-0.055em] sm:text-[10px] sm:tracking-[-0.035em]"><span>PEDIDO MÍNIMO ON-LINE:</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">7 ITENS</span></p>
+            <p className="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap text-[8px] font-extrabold uppercase leading-tight tracking-[-0.055em] sm:text-[10px] sm:tracking-[-0.035em]"><span>PAGAMENTO ON-LINE VIA</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">PIX</span></p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 md:hidden">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center [&_button]:!h-8 [&_button]:!w-8 [&_button]:!justify-center [&_button]:!gap-0 [&_button]:!p-0 [&_button_span]:hidden"><ShareMenu {...shareProps} label="Compartilhar" /></div>
