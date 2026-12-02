@@ -223,7 +223,7 @@ function Catalog() {
 
   function scrollToCatalogStart() {
     requestAnimationFrame(() => {
-      const target = document.getElementById("giga-catalog-products");
+      const target = document.getElementById("giga-category-start") ?? document.getElementById("giga-catalog-products");
       if (!target) return;
       const header = document.querySelector(".sticky.top-0.z-50");
       const headerHeight = header instanceof HTMLElement ? header.offsetHeight : 0;
@@ -258,7 +258,7 @@ function Catalog() {
 
       <main id="giga-catalog-products" className="mx-auto w-full max-w-7xl flex-1 px-4 scroll-mt-48">
         {filtering ? (
-          <section className="pt-6">
+          <section id="giga-category-start" className="pt-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-xl uppercase text-white">
                 {category ? categoryLabel(category) : "Resultados"}
@@ -330,7 +330,7 @@ function Catalog() {
                 const categoryProducts = products.filter((product) => product.category === item.id && product.status === "available");
                 if (!categoryProducts.length) return null;
                 return (
-                  <section key={item.id} className="mt-8">
+                  <section key={item.id} id={index === 0 ? "giga-category-start" : undefined} className="mt-8">
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <span className="h-7 w-1.5 rounded-full bg-white" />
