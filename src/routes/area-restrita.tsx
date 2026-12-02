@@ -129,7 +129,7 @@ function StaffLogin({ hasCustomerSession }: { hasCustomerSession: boolean }) {
     <main className="flex min-h-screen items-center justify-center bg-ink px-4 py-10">
       <div className="w-full max-w-md rounded-3xl bg-card p-6 shadow-soft sm:p-8">
         <Link to="/" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="size-4" /> Voltar ao catálogo</Link>
-        <Logo eager className="w-52" />
+        <span className="mb-2 inline-flex items-center justify-center rounded-xl bg-[#0b0e14] px-3 py-1.5 shadow-sm"><Logo eager className="w-52" /></span>
         <div className="mt-6 flex items-center gap-2"><LockKeyhole className="size-5 text-primary" /><h1 className="text-xl uppercase">Área Restrita</h1></div>
         <p className="mt-2 text-sm text-muted-foreground">Acesso exclusivo para Admin/Financeiro e Vendedor.</p>
         {hasCustomerSession && <p className="mt-4 rounded-lg bg-accent p-3 text-sm text-accent-foreground">A conta atual é de cliente. Entre com um login da equipe para continuar.</p>}
@@ -216,7 +216,7 @@ function StaffDashboard({ member, role, permissions }: { member: Tables<"team_me
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-4"><Link to="/" aria-label="Voltar ao catálogo"><Logo className="w-20 sm:w-24" /></Link><span className="hidden h-8 w-px bg-border sm:block" /><div><p className="text-xs text-muted-foreground">Área Restrita · {role === "admin" ? "Admin/Financeiro" : "Vendedor"}</p><p className="text-sm font-bold">{member.full_name}</p></div></div>
+          <div className="flex items-center gap-4"><Link to="/" aria-label="Voltar ao catálogo"><span className="inline-flex items-center justify-center rounded-xl bg-[#0b0e14] px-2 py-1 shadow-sm"><Logo className="w-20 sm:w-24" /></span></Link><span className="hidden h-8 w-px bg-border sm:block" /><div><p className="text-xs text-muted-foreground">Área Restrita · {role === "admin" ? "Admin/Financeiro" : "Vendedor"}</p><p className="text-sm font-bold">{member.full_name}</p></div></div>
           <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => setEmailOpen(true)}>Atualizar e-mail</Button><Button variant="outline" size="sm" onClick={() => setPasswordOpen(true)}><KeyRound /> Alterar senha</Button><Button variant="outline" size="sm" onClick={() => void logout()}><LogOut /> Sair</Button></div>
         </div>
       </header>
