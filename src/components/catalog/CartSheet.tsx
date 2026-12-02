@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import {
   buildOrderMessage,
+  cartItemName,
   formatBRL,
   formatOrderNumber,
   minimumOrderProgress,
@@ -94,6 +95,7 @@ export function CartSheet({ products }: { products: Product[] }) {
           price: item.price,
           quantity: item.quantity,
           subtotal: Math.round(item.price * item.quantity * 100) / 100,
+          ...(item.variantIndex ? { variantIndex: item.variantIndex, selectedImageUrl: item.selectedImageUrl } : {}),
         })),
         total,
       })
@@ -216,13 +218,13 @@ export function CartSheet({ products }: { products: Product[] }) {
                 {items.map((item) => {
                   const product = products.find((entry) => entry.id === item.id);
                   const limit = product?.maxPerCustomer ?? item.maxPerCustomer ?? 0;
-                  const totalWithHistory = item.quantity + (purchasedQuantities[item.id] ?? 0);
+                  const totalWithHistory = items.filter((entry) => entry.id === item.id).reduce((sum, entry) => sum + entry.quantity, 0) + (purchasedQuantities[item.id] ?? 0);
                   const limitReached = isProductLimitReached(totalWithHistory, limit);
                   return (
-                    <li key={item.id} className="flex gap-3 py-4">
+                    <li key={`${item.id}-${item.variantIndex ?? 0}`} className="flex gap-3 py-4">
                       {product && (
                         <img
-                          src={product.image}
+                          src={item.selectedImageUrl || product.image}
                           alt=""
                           className="size-20 shrink-0 rounded-xl border border-border object-contain p-1"
                           loading="lazy"
@@ -235,7 +237,7 @@ export function CartSheet({ products }: { products: Product[] }) {
                           </p>
                           <button
                             aria-label={`Remover ${item.name}`}
-                            onClick={() => remove(item.id)}
+                            onClick={() => remove(item.id, item.variantIndex)}
                             className="shrink-0 p-1 text-muted-foreground hover:text-primary"
                           >
                             <Trash2 className="size-4" />
@@ -249,7 +251,7 @@ export function CartSheet({ products }: { products: Product[] }) {
                             <button
                               aria-label="Diminuir quantidade"
                               className="flex size-9 items-center justify-center hover:text-primary"
-                              onClick={() => setQuantity(item.id, item.quantity - 1, limit)}
+                              onClick={() => setQuantity(item.id, item.quantity - 1, limit, item.variantIndex)}
                             >
                               <Minus className="size-4" />
                             </button>
@@ -261,7 +263,7 @@ export function CartSheet({ products }: { products: Product[] }) {
                               title={limitReached ? productLimitMessage(limit) : undefined}
                               className="flex size-9 items-center justify-center hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
                               disabled={limitReached || item.quantity >= 99}
-                              onClick={() => setQuantity(item.id, item.quantity + 1, limit)}
+                              onClick={() => setQuantity(item.id, item.quantity + 1, limit, item.variantIndex)}
                             >
                               <Plus className="size-4" />
                             </button>
