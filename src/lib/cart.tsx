@@ -14,6 +14,7 @@ import {
   cartTotal,
   isProductLimitReached,
   productLimitMessage,
+  cartLineKey,
   type CartItem,
 } from "./order";
 
@@ -25,8 +26,8 @@ type CartContextValue = {
   open: boolean;
   setOpen: (open: boolean) => void;
   add: (item: Omit<CartItem, "quantity">) => boolean;
-  setQuantity: (id: string, quantity: number, currentLimit?: number) => void;
-  remove: (id: string) => void;
+  setQuantity: (id: string, quantity: number, currentLimit?: number, variantIndex?: number) => void;
+  remove: (id: string, variantIndex?: number) => void;
   clear: () => void;
   refreshPurchased: () => Promise<void>;
   minimumItems: number;
@@ -41,7 +42,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [purchasedQuantities, setPurchasedQuantities] = useState<Record<string, number>>({});
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [minimumItems, setMinimumItems] = useState(10);
+  const [minimumItems, setMinimumItems] = useState(7);
 
   useEffect(() => {
     let active = true;
@@ -122,22 +123,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
       open,
       setOpen,
       add: (item) => {
-        const found = items.find((entry) => entry.id === item.id);
+        const key = cartLineKey(item as CartItem);
+        const found = items.find((entry) => cartLineKey(entry) === key);
+        const productQuantity = items.filter((entry) => entry.id === item.id).reduce((sum, entry) => sum + entry.quantity, 0);
         const limit = item.maxPerCustomer ?? found?.maxPerCustomer ?? 0;
-        const totalQuantity = (found?.quantity ?? 0) + (purchasedQuantities[item.id] ?? 0);
-        if (isProductLimitReached(totalQuantity, limit)) {
+        if (isProductLimitReached(productQuantity + (purchasedQuantities[item.id] ?? 0), limit)) {
           toast.error(productLimitMessage(limit));
           return false;
         }
         if (found && found.quantity >= 99) {
-          toast.error("Quantidade máxima de 99 unidades por item.");
+          toast.error("Quantidade máxima de 99 unidades por opção.");
           return false;
         }
         setItems((prev) => {
-          const current = prev.find((entry) => entry.id === item.id);
+          const current = prev.find((entry) => cartLineKey(entry) === key);
           if (current) {
             return prev.map((entry) =>
-              entry.id === item.id
+              cartLineKey(entry) === key
                 ? { ...current, ...item, quantity: current.quantity + 1 }
                 : entry,
             );
@@ -146,29 +148,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
         return true;
       },
-      setQuantity: (id, quantity, currentLimit) => {
-        const found = items.find((entry) => entry.id === id);
+      setQuantity: (id, quantity, currentLimit, variantIndex) => {
+        const key = cartLineKey({ id, variantIndex });
+        const found = items.find((entry) => cartLineKey(entry) === key);
         if (!found) return;
         if (quantity <= 0) {
-          setItems((prev) => prev.filter((entry) => entry.id !== id));
+          setItems((prev) => prev.filter((entry) => cartLineKey(entry) !== key));
           return;
         }
         const limit = currentLimit ?? found.maxPerCustomer ?? 0;
-        if (limit > 0 && quantity + (purchasedQuantities[id] ?? 0) > limit) {
+        const otherQuantity = items.filter((entry) => entry.id === id && cartLineKey(entry) !== key).reduce((sum, entry) => sum + entry.quantity, 0);
+        if (limit > 0 && quantity + otherQuantity + (purchasedQuantities[id] ?? 0) > limit) {
           toast.error(productLimitMessage(limit));
           return;
         }
         if (quantity > 99) {
-          toast.error("Quantidade máxima de 99 unidades por item.");
+          toast.error("Quantidade máxima de 99 unidades por opção.");
           return;
         }
         setItems((prev) =>
           prev.map((entry) =>
-            entry.id === id ? { ...entry, maxPerCustomer: limit, quantity } : entry,
+            cartLineKey(entry) === key ? { ...entry, maxPerCustomer: limit, quantity } : entry,
           ),
         );
       },
-      remove: (id) => setItems((prev) => prev.filter((entry) => entry.id !== id)),
+      remove: (id, variantIndex) => {
+        const key = cartLineKey({ id, variantIndex });
+        setItems((prev) => prev.filter((entry) => cartLineKey(entry) !== key));
+      },
       clear: () => setItems([]),
       refreshPurchased,
     }),
