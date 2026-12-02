@@ -3,7 +3,8 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { parseOrder, type Order } from "@/lib/operations";\nimport { resolveProductImage } from "@/lib/products";
+import { parseOrder, type Order } from "@/lib/operations";
+import { resolveProductImage } from "@/lib/products";
 import type { StaffRole } from "@/lib/staff";
 import { OrderCard } from "./OrderCard";
 import { PaymentProofDialog } from "./PaymentProofDialog";
@@ -71,7 +72,13 @@ export function OrdersPanel({ role, targetOrder, permissions, currentUserId }: {
     if (error) toast.error("Não foi possível carregar os pedidos");
     else setOrders((data ?? []).map((row) => parseOrder(row)));
     if (productError) toast.error("Não foi possível carregar o catálogo para edição");
-    else {\n      const resolvedProducts = await Promise.all((productRows ?? []).map(async (product) => ({\n        id: product.id, name: product.name, price: product.price, status: product.status, max_per_customer: product.max_per_customer,\n        resolvedImages: await resolveProductImage(product),\n      })));\n      setProducts(resolvedProducts);\n    }
+    else {
+      const resolvedProducts = await Promise.all((productRows ?? []).map(async (product) => ({
+        id: product.id, name: product.name, price: product.price, status: product.status, max_per_customer: product.max_per_customer,
+        resolvedImages: await resolveProductImage(product),
+      })));
+      setProducts(resolvedProducts);
+    }
     setLoading(false);
   }, []);
 
