@@ -66,14 +66,14 @@ function Catalog() {
   const [view, setView] = useState<CatalogView>("grid");
   const [reviews, setReviews] = useState<Tables<"product_reviews">[]>([]);
   const [salesByProduct, setSalesByProduct] = useState<Record<string, number>>({});
-  const [minimumItems, setMinimumItems] = useState(10);
+  const [minimumItems, setMinimumItems] = useState(7);
   const [sharedProduct, setSharedProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     let active = true;
     async function loadMinimum() {
       const { data } = await supabase.from("configuracoes_loja").select("limite_minimo_pedido").eq("id", 1).maybeSingle();
-      const value = Number(data?.limite_minimo_pedido ?? 10);
+      const value = Number(data?.limite_minimo_pedido ?? 7);
       if (active && Number.isInteger(value) && value >= 1) setMinimumItems(value);
     }
     void loadMinimum();
@@ -278,7 +278,7 @@ function Catalog() {
             <section aria-label="Atalhos da loja" className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 no-scrollbar md:grid md:grid-cols-4 md:overflow-visible md:pb-0">
               <ShortcutCard icon={<MapPin className="size-6 text-[#DC2626]" />} title="Localização da Loja" action="Ver no mapa" onClick={() => window.open("https://www.google.com/maps/search/?api=1&query=Rua+Sete+de+Setembro+141+Centro+Santo+Antonio+de+Jesus+BA", "_blank", "noopener,noreferrer")} description="Rua Sete de Setembro, 141, Centro, Santo Antônio de Jesus - BA" />
               <ShortcutCard icon={<Trophy className="size-6 text-[#D4AF37]" />} title="Os 100 Mais Vendidos" action="Ver lista" onClick={() => setBestSellersOpen(true)} description="Ranking por vendas concluídas e seleção da equipe GIGA." />
-              <ShortcutCard icon={<CreditCard className="size-6 text-[#111827]" />} title="Pagamento via Pix" action="Saiba mais" onClick={() => window.dispatchEvent(new CustomEvent("giga:show-pix-info"))} description="Pagamento exclusivo via Pix. Pedido mínimo de 10 itens ou R$ 75,00." />
+              <ShortcutCard icon={<CreditCard className="size-6 text-[#111827]" />} title="Pagamento via Pix" action="Saiba mais" onClick={() => window.dispatchEvent(new CustomEvent("giga:show-pix-info"))} description="Pagamento exclusivo via Pix. Pedido mínimo de 7 itens ou R$ 52,50." />
               <ShortcutCard icon={<Truck className="size-6 text-[#B91C1C]" />} title="Retirada ou Van Regional" action="Como funciona" onClick={() => window.dispatchEvent(new CustomEvent("giga:show-delivery-info"))} description="Retirada rápida no Centro de SAJ ou despacho pelas vans da região." />
             </section>
 
@@ -438,7 +438,7 @@ function StoreInfoDialogs() {
           </DialogTitle>
           <DialogDescription>
             {kind === "pix"
-              ? "A GIGA Shopping trabalha exclusivamente com pagamento via Pix. O pedido mínimo para compras online é de 10 itens, totalizando R$ 75,00."
+              ? "A GIGA Shopping trabalha exclusivamente com pagamento via Pix. O pedido mínimo para compras online é de 7 itens, totalizando R$ 52,50."
               : "Você pode retirar seu pedido na loja, no Centro de Santo Antônio de Jesus, ou combinar o despacho por uma van/transportador da sua região. Os custos de retirada e transporte são de responsabilidade do cliente."}
           </DialogDescription>
         </DialogHeader>
