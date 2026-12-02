@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClipboardList, LogOut, Search, ShoppingCart, User } from "lucide-react";
 import { ShareMenu } from "./ShareMenu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -7,12 +7,35 @@ import { useCart } from "@/lib/cart";
 import { formatWhatsapp } from "@/lib/phone";
 import { Logo } from "./Logo";
 import { CheckoutAuthDialog } from "./CheckoutAuthDialog";
+import { supabase } from "@/integrations/supabase/client";
 
 export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: string; onQueryChange: (q: string) => void; onLogoClick: () => void }) {
   const { count, setOpen } = useCart();
   const { session, profile, signOut } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
+  const [minItems, setMinItems] = useState(7);
   const shareProps = { title: "GIGA SHOPPING — Tudo por R$ 7,50", text: "Confira nosso catálogo digital com preço único de R$ 7,50!", url: typeof window !== "undefined" ? window.location.origin : "" };
+
+  useEffect(() => {
+    let active = true;
+    async function loadMinimum() {
+      const { data } = await supabase.from("configuracoes_loja").select("limite_minimo_pedido").eq("id", 1).maybeSingle();
+      const value = Number(data?.limite_minimo_pedido ?? 7);
+      if (active && Number.isInteger(value) && value >= 1) setMinItems(value);
+    }
+    void loadMinimum();
+    const channel = supabase.channel("giga-header-minimum")
+      .on("postgres_changes", { event: "*", schema: "public", table: "configuracoes_loja", filter: "id=eq.1" }, payload => {
+        const value = Number((payload.new as { limite_minimo_pedido?: number })?.limite_minimo_pedido);
+        if (Number.isInteger(value) && value >= 1) setMinItems(value);
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
   const accountButton = session ? (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -42,9 +65,17 @@ export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: st
       <div className="mx-auto flex max-w-6xl flex-col px-0 pt-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-4 md:px-5 md:py-2">
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 md:contents">
           <button type="button" onClick={onLogoClick} aria-label="Voltar ao início da GIGA SHOPPING" className="w-[76px] shrink-0 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-36 md:w-36"><Logo eager className="w-full" /></button>
-          <div className="min-w-0 flex-1 px-1 text-center md:hidden">
-            <p className="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap text-[8px] font-extrabold uppercase leading-tight tracking-[-0.055em] sm:text-[10px] sm:tracking-[-0.035em]"><span>PEDIDO MÍNIMO ON-LINE:</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">7 ITENS</span></p>
-            <p className="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap text-[8px] font-extrabold uppercase leading-tight tracking-[-0.055em] sm:text-[10px] sm:tracking-[-0.035em]"><span>PAGAMENTO ON-LINE VIA</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">PIX</span></p>
+          <div className="relative mx-1 flex min-w-0 flex-1 flex-col justify-center md:hidden">
+            <img src="/badge-aviso-topo.png" alt="" className="h-auto w-full select-none object-contain pointer-events-none" />
+            <div className="absolute inset-0 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1 pl-[16%] pr-[7%] pt-[6%]">
+                <span className="whitespace-nowrap text-[7.5px] font-extrabold leading-none text-[#111] min-[390px]:text-[8.5px]">PEDIDO MÍNIMO ON-LINE</span>
+                <span className="flex-1 whitespace-nowrap text-center text-[8px] font-black leading-none text-white min-[390px]:text-[9px]">{minItems} ITENS</span>
+              </div>
+              <div className="flex items-center justify-center pb-[6%] pl-[16%] pr-[8%]">
+                <span className="whitespace-nowrap text-[7.5px] font-extrabold leading-none tracking-tight text-white min-[390px]:text-[8.5px]">PAGAMENTO ON-LINE VIA PIX</span>
+              </div>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 md:hidden">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center [&_button]:!h-8 [&_button]:!w-8 [&_button]:!justify-center [&_button]:!gap-0 [&_button]:!p-0 [&_button_span]:hidden"><ShareMenu {...shareProps} label="Compartilhar" /></div>
