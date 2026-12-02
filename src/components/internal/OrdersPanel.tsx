@@ -35,7 +35,7 @@ const permissionDefaults: TeamMemberPermissions = {
   pode_ver_totais_financeiros: true,
 };
 
-type CatalogProduct = Pick<Tables<"products">, "id" | "name" | "price" | "status" | "max_per_customer">;
+type CatalogProduct = Pick<Tables<"products">, "id" | "name" | "price" | "status" | "max_per_customer" | "image_url" | "imagens">;
 
 export function OrdersPanel({ role, targetOrder, permissions, currentUserId }: {
   role: StaffRole;
@@ -66,7 +66,7 @@ export function OrdersPanel({ role, targetOrder, permissions, currentUserId }: {
   const reload = useCallback(async () => {
     const [{ data, error }, { data: productRows, error: productError }] = await Promise.all([
       supabase.from("orders").select("*").order("created_at", { ascending: false }),
-      supabase.from("products").select("id, name, price, status, max_per_customer").order("name"),
+      supabase.from("products").select("id, name, price, status, max_per_customer, image_url, imagens").order("name"),
     ]);
     if (error) toast.error("Não foi possível carregar os pedidos");
     else setOrders((data ?? []).map((row) => parseOrder(row)));
