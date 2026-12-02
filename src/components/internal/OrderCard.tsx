@@ -63,7 +63,8 @@ const permissionDefaults: TeamMemberPermissions = { active:true, pode_ver_todos_
 
 function getOrderItemImage(item: OrderItem, products: CatalogProduct[]) {
   const imageItem = item as OrderItemWithImages;
-  const baseProductId = item.id.split("::")[0].replace(/(?:[-_:])(?:opcao|option)[-_:]?\\d+$/i, "");\n  const product = products.find((entry) => entry.id === baseProductId);
+  const baseProductId = item.id.split("::")[0].replace(/(?:[-_:])(?:opcao|option)[-_:]?\d+$/i, "");
+  const product = products.find((entry) => entry.id === baseProductId);
   const validUrl = (value: string | null | undefined) => typeof value === "string" && value.trim() ? value.trim() : undefined;
   const savedUrl = validUrl(imageItem.variant_image_url) ?? validUrl(imageItem.selectedImageUrl) ?? validUrl(imageItem.image_url);
   const labelIndex = imageItem.variant_label?.match(/(?:opção|option)\s*(\d+)/i)?.[1];
