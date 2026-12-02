@@ -414,7 +414,7 @@ function Catalog() {
       )}
       <CartSheet products={products} />
       {sharedProduct && <ProductDetailsDialog product={sharedProduct} open={!!sharedProduct} onOpenChange={closeSharedProduct} reviewSummary={reviewStats[sharedProduct.id]} initialOption={sharedOption} />}
-      <StoreWelcomeDialog />
+      <StoreWelcomeDialog minimumItems={minimumItems} />
       <StoreInfoDialogs />
       <PushNotificationPrompt />
     </div>
