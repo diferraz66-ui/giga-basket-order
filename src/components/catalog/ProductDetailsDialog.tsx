@@ -65,7 +65,7 @@ export function ProductDetailsDialog({
           {open && <div className="space-y-2">
             <ProductImageZoom key={`${product.id}-${selectedImage}`} src={gallery[selectedImage] ?? product.image} name={product.name} />
             {gallery.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Galeria de fotos do produto">
-              {gallery.map((image, index) => <button key={image} type="button" aria-label={`Ver foto ${index + 1}`} aria-pressed={selectedImage === index} onClick={() => setSelectedImage(index)} className={`size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-card ${selectedImage === index ? "border-primary" : "border-border"}`}>
+              {gallery.map((image, index) => <button key={image} type="button" aria-label={`Selecionar opção ${index + 1}`} aria-pressed={selectedImage === index} onClick={() => setSelectedImage(index)} className={`size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-card ${selectedImage === index ? "border-primary" : "border-border"}`}>
                 <img src={image} alt={`${product.name}, foto ${index + 1}`} className="size-full object-contain p-1" />
               </button>)}
             </div>}
@@ -152,7 +152,7 @@ export function ProductDetailsDialog({
                 variant="cta"
                 className="mt-2 h-11 w-full"
                 onClick={addProduct}
-                disabled={soldOut}
+                disabled={soldOut || limitReached}
               >
                 <ShoppingCart />{" "}
                 {soldOut
