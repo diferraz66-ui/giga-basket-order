@@ -65,16 +65,24 @@ export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: st
       <div className="mx-auto flex max-w-6xl flex-col px-0 pt-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-4 md:px-5 md:py-2">
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 md:contents">
           <button type="button" onClick={onLogoClick} aria-label="Voltar ao início da GIGA SHOPPING" className="w-[76px] shrink-0 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-36 md:w-36"><Logo eager className="w-full" /></button>
-          <div className="relative flex-1 min-w-0 max-w-[235px] mx-auto aspect-[3.1/1] md:hidden">
-            <img src="/badge-aviso-topo.png.jpg?v=2" alt="" className="w-full h-full object-contain block select-none pointer-events-none" />
-            <div className="absolute inset-0 flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-1 pl-[16%] pr-[7%] pt-[6%]">
-                <span className="whitespace-nowrap text-[#111] font-extrabold text-[7px] min-[390px]:text-[8px] leading-none">PEDIDO MÍNIMO ON-LINE</span>
-                <span className="flex-1 whitespace-nowrap text-center text-white font-black text-[7.5px] min-[390px]:text-[8.5px] leading-none">{minItems} ITENS</span>
+          <div className="relative flex-1 min-w-0 max-w-[235px] mx-1 flex flex-col items-stretch select-none md:hidden">
+            <svg aria-hidden="true" viewBox="0 0 22 18" className="absolute -top-1.5 -right-1.5 z-10 h-[18px] w-[22px] text-red-600">
+              <path d="M4 13L8 5M10 15L14 3M16 15L19 8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+            <div className="relative flex items-center gap-1 rounded-full bg-white border-[2px] border-red-600 ring-1 ring-red-600 shadow-sm pl-1.5 pr-1 py-0.5">
+              <ShoppingCart aria-hidden="true" className="text-red-600 w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
+              <div className="flex-1 min-w-0 flex flex-col items-center justify-center">
+                <span className="text-[#111] font-black text-[6.5px] min-[390px]:text-[7.5px] leading-none tracking-tight whitespace-nowrap">PEDIDO MÍNIMO ON-LINE</span>
+                <span className="w-full rounded-full bg-gradient-to-b from-red-500 to-red-700 px-1.5 py-[2px] mt-[1.5px] text-center shadow-inner text-white font-black text-[8px] min-[390px]:text-[9px] leading-none whitespace-nowrap">{minItems} ITENS</span>
               </div>
-              <div className="flex items-center justify-center pb-[6%] pl-[16%] pr-[8%]">
-                <span className="whitespace-nowrap text-white font-extrabold text-[7px] min-[390px]:text-[8px] leading-none">PAGAMENTO ON-LINE VIA PIX</span>
-              </div>
+            </div>
+            <div className="-mt-[1px] mx-1.5 flex items-center justify-center gap-1 rounded-full bg-[#0b0b0b] border-[1.8px] border-red-600 px-2 py-[2.5px] shadow-sm">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-2.5 h-2.5 text-white shrink-0" fill="none">
+                <path d="M8.1 3.2 3.2 8.1a5.5 5.5 0 0 0 0 7.8l4.9 4.9 4.9-4.9a5.5 5.5 0 0 0 0-7.8L8.1 3.2Z" fill="currentColor" />
+                <path d="m15.9 3.2 4.9 4.9a5.5 5.5 0 0 1 0 7.8l-4.9 4.9-4.9-4.9a5.5 5.5 0 0 1 0-7.8l4.9-4.9Z" fill="currentColor" />
+                <path d="m12 7.1 4.9 4.9-4.9 4.9-4.9-4.9L12 7.1Z" fill="#0b0b0b" />
+              </svg>
+              <span className="text-white font-extrabold text-[6.8px] min-[390px]:text-[7.8px] leading-none tracking-tight whitespace-nowrap">PAGAMENTO ON-LINE VIA PIX</span>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 md:hidden">
