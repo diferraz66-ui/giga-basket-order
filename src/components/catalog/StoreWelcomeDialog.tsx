@@ -12,8 +12,9 @@ import { Logo } from "./Logo";
 
 const WELCOME_KEY = "giga-welcome-seen";
 
-export function StoreWelcomeDialog() {
+export function StoreWelcomeDialog({ minimumItems = 7 }: { minimumItems?: number }) {
   const [open, setOpen] = useState(false);
+  const minimumTotal = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(minimumItems * 7.5);
 
   useEffect(() => {
     try {
@@ -44,7 +45,7 @@ export function StoreWelcomeDialog() {
             Bem-vindo à GIGA SHOPPING!
           </DialogTitle>
           <DialogDescription className="text-base font-bold text-foreground">
-            Pedido mínimo de R$ 75,00.
+            Pedido mínimo de {minimumItems} itens ({minimumTotal}).
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-sm leading-relaxed">
