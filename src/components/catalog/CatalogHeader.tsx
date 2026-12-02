@@ -8,7 +8,7 @@ import { formatWhatsapp } from "@/lib/phone";
 import { Logo } from "./Logo";
 import { CheckoutAuthDialog } from "./CheckoutAuthDialog";
 
-export function CatalogHeader({ query, onQueryChange }: { query: string; onQueryChange: (q: string) => void }) {
+export function CatalogHeader({ query, onQueryChange, onLogoClick }: { query: string; onQueryChange: (q: string) => void; onLogoClick: () => void }) {
   const { count, setOpen } = useCart();
   const { session, profile, signOut } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
@@ -41,7 +41,7 @@ export function CatalogHeader({ query, onQueryChange }: { query: string; onQuery
     <header className="relative z-50 border-b border-[#D4AF37]/30 bg-[#111827] text-white">
       <div className="mx-auto flex max-w-6xl flex-col px-0 pt-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:gap-4 md:px-5 md:py-2">
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 md:contents">
-          <Logo eager className="w-[76px] shrink-0 sm:w-36 md:w-36" />
+          <button type="button" onClick={onLogoClick} aria-label="Voltar ao início da GIGA SHOPPING" className="w-[76px] shrink-0 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-36 md:w-36"><Logo eager className="w-full" /></button>
           <div className="min-w-0 flex-1 px-1 text-center md:hidden">
             <p className="flex flex-wrap items-center justify-center gap-1 whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]"><span>PEDIDO MÍNIMO ON-LINE:</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">7 ITENS</span></p>
             <p className="flex flex-wrap items-center justify-center gap-1 whitespace-nowrap text-[9.5px] font-extrabold uppercase leading-tight tracking-[-0.035em] sm:text-[11px]"><span>PAGAMENTO ON-LINE VIA</span><span className="rounded-full bg-red-600 px-1.5 py-0.5 text-white">PIX</span></p>
