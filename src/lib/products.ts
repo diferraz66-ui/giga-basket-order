@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import potes from "@/assets/produto-potes.jpg";
 import luminaria from "@/assets/produto-luminaria.jpg";
 import organizador from "@/assets/produto-organizador.jpg";
@@ -110,7 +110,24 @@ export async function fetchAllProductRows() {
 }
 
 export async function fetchCatalogProducts() {
-  const rows = await fetchAllProductRows();
+  const pageSize = 1000;
+  const rows: Tables<"products">[] = [];
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, name, price, category, status, image_url, imagens, created_at, max_per_customer, description, dimensions, tags, image_key, status_aprovacao")
+      .eq("status_aprovacao", "aprovado")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    rows.push(...((data ?? []) as Tables<"products">[]));
+    if (!data || data.length < pageSize) break;
+    from += pageSize;
+  }
+
   return Promise.all(
     rows.map(async (row) => mapProduct(row, await resolveProductImage(row))),
   );
@@ -118,27 +135,20 @@ export async function fetchCatalogProducts() {
 
 export function useCatalogProducts(options: { publicCatalog?: boolean } = {}) {
   const publicCatalog = options.publicCatalog ?? false;
-  const [items, setItems] = useState<Product[]>(publicCatalog ? [] : fallbackProducts);
-  const [loading, setLoading] = useState(publicCatalog);
-  const [error, setError] = useState(false);
+  const query = useQuery({
+    queryKey: ["catalog-products", publicCatalog],
+    queryFn: fetchCatalogProducts,
+    staleTime: 60_000,
+    // Não exibe produtos de exemplo na vitrine pública. Mantém o placeholder
+    // legado apenas para consumidores internos do hook.
+    placeholderData: publicCatalog ? undefined : fallbackProducts,
+    refetchOnMount: true,
+  });
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const all = await fetchCatalogProducts();
-      setItems(all.filter((product) => product.status !== "hidden"));
-      setError(false);
-    } catch {
-      if (publicCatalog) setItems([]);
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [publicCatalog]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  return { products: items, loading, error, reload };
+  return {
+    products: query.data ?? [],
+    loading: query.isLoading,
+    error: query.isError,
+    reload: async () => { await query.refetch(); },
+  };
 }
