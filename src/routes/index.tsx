@@ -3,10 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   BadgeCheck,
   CreditCard,
+  Info,
   MapPin,
+  Phone,
   Store,
   Trophy,
   Truck,
+  Star,
 } from "lucide-react";
 import { categoryLabel, categories, searchProducts, type CategoryId, type Product } from "@/data/catalog";
 import { useAuth } from "@/lib/auth";
@@ -32,6 +35,31 @@ import {
 import { TopBannerCarousel } from "@/components/catalog/TopBannerCarousel";
 import { MinimumOrderCapsule } from "@/components/catalog/MinimumOrderCapsule";
 import { PushNotificationPrompt } from "@/components/catalog/PushNotificationPrompt";
+
+type StoreInfoCard = {
+  id: string;
+  sort_order: number;
+  icon_name: string;
+  title: string;
+  description: string;
+  button_label: string;
+  action_type: "map" | "top100" | "pix_modal" | "delivery_modal" | "external_url";
+  action_target: string | null;
+  active: boolean;
+  updated_at?: string;
+};
+const STORE_MAP_URL = "https://www.google.com/maps/search/?api=1&query=Rua+Sete+de+Setembro+141+Centro+Santo+Antonio+de+Jesus+BA";
+const DEFAULT_STORE_INFO_CARDS: StoreInfoCard[] = [
+  { id: "default-map", sort_order: 1, icon_name: "MapPin", title: "Localização da Loja", description: "Rua Sete de Setembro, 141, Centro, Santo Antônio de Jesus - BA", button_label: "Ver no mapa", action_type: "map", action_target: STORE_MAP_URL, active: true },
+  { id: "default-top100", sort_order: 2, icon_name: "Trophy", title: "Os 100 Mais Vendidos", description: "Ranking por vendas concluídas e seleção da equipe GIGA.", button_label: "Ver lista", action_type: "top100", action_target: null, active: true },
+  { id: "default-pix", sort_order: 3, icon_name: "CreditCard", title: "Pagamento via Pix", description: "Pagamento exclusivo via Pix. Pedido mínimo de 7 itens ou R$ 52,50.", button_label: "Saiba mais", action_type: "pix_modal", action_target: null, active: true },
+  { id: "default-delivery", sort_order: 4, icon_name: "Truck", title: "Retirada ou Van Regional", description: "Retirada rápida no Centro de SAJ ou despacho pelas vans da região.", button_label: "Como funciona", action_type: "delivery_modal", action_target: null, active: true },
+];
+function StoreInfoCardIcon({ name }: { name: string }) {
+  const icons: Record<string, typeof MapPin> = { MapPin, Trophy, CreditCard, Truck, Info, Star, Phone };
+  const Icon = icons[name] ?? Info;
+  return <Icon className="size-6 text-[#DC2626]" />;
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -67,9 +95,20 @@ function Catalog() {
   const [view, setView] = useState<CatalogView>("grid");
   const [reviews, setReviews] = useState<Tables<"product_reviews">[]>([]);
   const [salesByProduct, setSalesByProduct] = useState<Record<string, number>>({});
+  const [infoCards, setInfoCards] = useState<StoreInfoCard[]>(DEFAULT_STORE_INFO_CARDS);
   const [minimumItems, setMinimumItems] = useState(7);
   const [sharedProduct, setSharedProduct] = useState<Product | null>(null);
   const [sharedOption, setSharedOption] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    void (supabase as any).from("store_info_cards").select("*").eq("active", true).order("sort_order", { ascending: true })
+      .then(({ data, error }: { data: StoreInfoCard[] | null; error: unknown }) => {
+        if (!active || error) return;
+        setInfoCards(data && data.length > 0 ? data : DEFAULT_STORE_INFO_CARDS);
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -306,10 +345,15 @@ function Catalog() {
           <>
             <TopBannerCarousel />
             <section aria-label="Atalhos da loja" className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 no-scrollbar md:grid md:grid-cols-4 md:overflow-visible md:pb-0">
-              <ShortcutCard icon={<MapPin className="size-6 text-[#DC2626]" />} title="Localização da Loja" action="Ver no mapa" onClick={() => window.open("https://www.google.com/maps/search/?api=1&query=Rua+Sete+de+Setembro+141+Centro+Santo+Antonio+de+Jesus+BA", "_blank", "noopener,noreferrer")} description="Rua Sete de Setembro, 141, Centro, Santo Antônio de Jesus - BA" />
-              <ShortcutCard icon={<Trophy className="size-6 text-[#D4AF37]" />} title="Os 100 Mais Vendidos" action="Ver lista" onClick={() => setBestSellersOpen(true)} description="Ranking por vendas concluídas e seleção da equipe GIGA." />
-              <ShortcutCard icon={<CreditCard className="size-6 text-[#111827]" />} title="Pagamento via Pix" action="Saiba mais" onClick={() => window.dispatchEvent(new CustomEvent("giga:show-pix-info"))} description="Pagamento exclusivo via Pix. Pedido mínimo de 7 itens ou R$ 52,50." />
-              <ShortcutCard icon={<Truck className="size-6 text-[#B91C1C]" />} title="Retirada ou Van Regional" action="Como funciona" onClick={() => window.dispatchEvent(new CustomEvent("giga:show-delivery-info"))} description="Retirada rápida no Centro de SAJ ou despacho pelas vans da região." />
+              {infoCards.map(card => (
+                <ShortcutCard key={card.id} icon={<StoreInfoCardIcon name={card.icon_name} />} title={card.title} action={card.button_label} description={card.description} onClick={() => {
+                  if (card.action_type === "map") window.open(card.action_target || STORE_MAP_URL, "_blank", "noopener,noreferrer");
+                  else if (card.action_type === "top100") setBestSellersOpen(true);
+                  else if (card.action_type === "pix_modal") window.dispatchEvent(new CustomEvent("giga:show-pix-info"));
+                  else if (card.action_type === "delivery_modal") window.dispatchEvent(new CustomEvent("giga:show-delivery-info"));
+                  else if (card.action_type === "external_url" && card.action_target) window.open(card.action_target, "_blank", "noopener,noreferrer");
+                }} />
+              ))}
             </section>
 
             <div className="mt-5 flex justify-end">
