@@ -240,6 +240,7 @@ export function ProductsPanel() {
       try {
         const uploaded = await Promise.all(group.files.map(async file => {
           const optimized = await optimizeProductImage(file);
+          if (optimized.size > PRODUCT_IMAGE_MAX_UPLOAD_SIZE) throw new Error("Imagem acima de 600 KB após otimização");
           const path = `${group.product!.id}/${crypto.randomUUID()}-${safeFilename(optimized.name)}`;
           const { error } = await supabase.storage.from("product-images").upload(path, optimized, { contentType: optimized.type });
           if (error) throw error;
@@ -275,12 +276,13 @@ export function ProductsPanel() {
 
     for (const [index, file] of files.entries()) {
       setBulkProgress(`Otimizando e cadastrando foto ${index + 1} de ${files.length}...`);
-      if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+      if (!file.type.startsWith("image/") || file.size > PRODUCT_IMAGE_SOURCE_MAX_SIZE) {
         failed += 1;
         continue;
       }
       try {
         const optimized = await optimizeProductImage(file);
+        if (optimized.size > PRODUCT_IMAGE_MAX_UPLOAD_SIZE) throw new Error("Imagem acima de 600 KB após otimização");
         const name = productNameFromFilename(file.name);
         const id = productIdFromName(name);
         const path = `${id}/${crypto.randomUUID()}-${safeFilename(optimized.name)}`;
@@ -601,13 +603,14 @@ function ProductForm({
     const selected = event.target.files?.[0];
     event.target.value = "";
     if (!selected) return;
-    if (!selected.type.startsWith("image/") || selected.size > 20 * 1024 * 1024) {
+    if (!selected.type.startsWith("image/") || selected.size > PRODUCT_IMAGE_SOURCE_MAX_SIZE) {
       toast.error("Selecione uma imagem válida de até 20 MB.");
       return;
     }
     setProcessingIndex(index);
     try {
       const optimized = await optimizeProductImage(selected);
+      if (optimized.size > PRODUCT_IMAGE_MAX_UPLOAD_SIZE) throw new Error("A imagem otimizada ultrapassou 600 KB. Escolha outra foto.");
       setSelectedFiles(current => current.map((file, i) => i === index ? optimized : file));
       setRemovedExisting(current => current.map((removed, i) => i === index ? false : removed));
       setPreviews(current => {
@@ -658,8 +661,8 @@ function ProductForm({
       toast.error((sellerMode || !product) ? "Preencha os dados obrigatórios e adicione a Foto 1 (principal)." : "Preencha nome, descrição, dimensões e um preço válido");
       return;
     }
-    if (selectedFiles.some(file => file && file.size > 5 * 1024 * 1024)) {
-      toast.error("Cada imagem deve ter até 5 MB.");
+    if (selectedFiles.some(file => file && file.size > PRODUCT_IMAGE_MAX_UPLOAD_SIZE)) {
+      toast.error("Cada imagem deve ter até 600 KB após a otimização.");
       return;
     }
     setBusy(true);
