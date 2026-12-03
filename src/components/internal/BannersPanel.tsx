@@ -97,94 +97,232 @@ const ICON_OPTIONS = ["MapPin", "Trophy", "CreditCard", "Truck", "Info", "Star",
 function StoreInfoCardsManager() {
   const [cards, setCards] = useState<InfoCard[]>([]);
   const [loadingCards, setLoadingCards] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [empty, setEmpty] = useState(false);
   const db = supabase as any;
+
   const reloadCards = useCallback(async () => {
     setLoadingCards(true);
-    const { data, error } = await db.from("store_info_cards").select("*").order("sort_order", { ascending: true });
-    if (error) { toast.error("Não foi possível carregar os cards informativos."); }
-    else { setCards((data ?? []) as InfoCard[]); setEmpty(!data || data.length === 0); }
-    setLoadingCards(false);
+    try {
+      const { data, error } = await db.from("store_info_cards").select("*").order("sort_order", { ascending: true });
+      if (error) throw error;
+      setCards((data ?? []) as InfoCard[]);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+      toast.error("Não foi possível carregar os cards informativos.");
+    } finally {
+      setLoadingCards(false);
+    }
   }, []);
+
   useEffect(() => { void reloadCards(); }, [reloadCards]);
 
   async function initialize() {
+    if (saving || loadFailed || cards.length > 0) return;
     setSaving(true);
-    const rows = DEFAULT_INFO_CARDS.map(card => ({ ...card, id: crypto.randomUUID() }));
-    const { error } = await db.from("store_info_cards").insert(rows);
-    setSaving(false);
-    if (error) toast.error("Não foi possível inicializar os cards padrão.");
-    else { toast.success("Os 4 cards padrão foram cadastrados."); await reloadCards(); }
+    try {
+      const { data: existing, error: checkError } = await db.from("store_info_cards").select("id").limit(1);
+      if (checkError) throw checkError;
+      if (existing?.length) {
+        toast.error("Já existem cards cadastrados. Atualize a lista.");
+        await reloadCards();
+        return;
+      }
+      const rows = DEFAULT_INFO_CARDS.map(card => ({ ...card, id: crypto.randomUUID() }));
+      const { error } = await db.from("store_info_cards").insert(rows);
+      if (error) throw error;
+      toast.success("Os 4 cards padrão foram cadastrados.");
+      await reloadCards();
+    } catch {
+      toast.error("Não foi possível inicializar os cards padrão.");
+    } finally {
+      setSaving(false);
+    }
   }
+
   async function addCard() {
+    if (saving || loadFailed) return;
     setSaving(true);
-    const row = { id: crypto.randomUUID(), sort_order: cards.length + 1, icon_name: "Info", title: "Novo card", description: "Descrição do card", button_label: "Saiba mais", action_type: "external_url", action_target: "", active: true };
-    const { error } = await db.from("store_info_cards").insert(row);
-    setSaving(false);
-    if (error) toast.error("Não foi possível criar o card.");
-    else { toast.success("Novo card criado."); await reloadCards(); }
+    try {
+      const row = {
+        id: crypto.randomUUID(),
+        sort_order: cards.reduce((max, card) => Math.max(max, card.sort_order), 0) + 1,
+        icon_name: "Info",
+        title: "Novo card",
+        description: "Descrição do card",
+        button_label: "Saiba mais",
+        action_type: "external_url",
+        action_target: "",
+        active: true,
+      };
+      const { error } = await db.from("store_info_cards").insert(row);
+      if (error) throw error;
+      toast.success("Novo card criado.");
+      await reloadCards();
+    } catch {
+      toast.error("Não foi possível criar o card.");
+    } finally {
+      setSaving(false);
+    }
   }
+
   function edit(id: string, patch: Partial<InfoCard>) {
     setCards(current => current.map(card => card.id === id ? { ...card, ...patch } : card));
   }
+
   async function save(card: InfoCard) {
     setSaving(true);
-    const { error } = await db.from("store_info_cards").update({
-      sort_order: card.sort_order, icon_name: card.icon_name, title: card.title, description: card.description,
-      button_label: card.button_label, action_type: card.action_type, action_target: card.action_target,
-    }).eq("id", card.id);
-    setSaving(false);
-    if (error) toast.error("Não foi possível salvar este card.");
-    else toast.success("Card atualizado.");
+    try {
+      const { error } = await db.from("store_info_cards").update({
+        sort_order: card.sort_order,
+        icon_name: card.icon_name,
+        title: card.title,
+        description: card.description,
+        button_label: card.button_label,
+        action_type: card.action_type,
+        action_target: card.action_target,
+      }).eq("id", card.id);
+      if (error) throw error;
+      toast.success("Card atualizado.");
+    } catch {
+      toast.error("Não foi possível salvar este card.");
+    } finally {
+      setSaving(false);
+    }
   }
+
   async function toggle(card: InfoCard, active: boolean) {
     edit(card.id, { active });
     const { error } = await db.from("store_info_cards").update({ active }).eq("id", card.id);
-    if (error) { edit(card.id, { active: !active }); toast.error("Não foi possível alterar a exibição."); }
+    if (error) {
+      edit(card.id, { active: card.active });
+      toast.error("Não foi possível alterar a exibição.");
+    }
   }
+
   async function move(index: number, direction: -1 | 1) {
+    if (saving) return;
     const next = [...cards];
     const target = index + direction;
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
     const reordered = next.map((card, position) => ({ ...card, sort_order: position + 1 }));
+
+    setSaving(true);
     setCards(reordered);
-    const results = await Promise.all(reordered.map(card => db.from("store_info_cards").update({ sort_order: card.sort_order }).eq("id", card.id)));
-    if (results.some(result => result.error)) { toast.error("Não foi possível alterar a ordem."); await reloadCards(); }
+    try {
+      // Use valores temporários negativos para não colidir com sort_order UNIQUE durante a troca.
+      for (let position = 0; position < reordered.length; position += 1) {
+        const { error } = await db.from("store_info_cards")
+          .update({ sort_order: -(position + 1) })
+          .eq("id", reordered[position].id);
+        if (error) throw error;
+      }
+      for (const card of reordered) {
+        const { error } = await db.from("store_info_cards")
+          .update({ sort_order: card.sort_order })
+          .eq("id", card.id);
+        if (error) throw error;
+      }
+    } catch {
+      toast.error("Não foi possível alterar a ordem.");
+      await reloadCards();
+    } finally {
+      setSaving(false);
+    }
   }
+
   async function remove(card: InfoCard) {
-    if (!window.confirm(`Excluir o card "${card.title}"?`)) return;
-    const { error } = await db.from("store_info_cards").delete().eq("id", card.id);
-    if (error) toast.error("Não foi possível excluir o card.");
-    else { toast.success("Card excluído."); await reloadCards(); }
+    if (saving || !window.confirm(`Excluir o card "${card.title}"?`)) return;
+    setSaving(true);
+    try {
+      const { error } = await db.from("store_info_cards").delete().eq("id", card.id);
+      if (error) throw error;
+      toast.success("Card excluído.");
+      await reloadCards();
+    } catch {
+      toast.error("Não foi possível excluir o card.");
+    } finally {
+      setSaving(false);
+    }
   }
+
   return <section className="space-y-4 border-t border-border pt-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="font-bold">Cards Informativos da Vitrine</h3><p className="text-xs text-muted-foreground">Edite os atalhos exibidos na faixa vermelha da vitrine pública.</p></div>
+      <div>
+        <h3 className="font-bold">Cards Informativos da Vitrine</h3>
+        <p className="text-xs text-muted-foreground">Edite os atalhos exibidos na faixa vermelha da vitrine pública.</p>
+      </div>
       <div className="flex gap-2">
-        {empty && <Button type="button" variant="outline" disabled={saving} onClick={() => void initialize()}><Plus className="size-4" /> Inicializar os 4 Cards Padrão</Button>}
-        <Button type="button" variant="cta" disabled={saving} onClick={() => void addCard()}><Plus className="size-4" /> Novo Card</Button>
+        {cards.length === 0 && !loadFailed && !loadingCards && (
+          <Button type="button" variant="outline" disabled={saving} onClick={() => void initialize()}>
+            <Plus className="size-4" /> Inicializar os 4 Cards Padrão
+          </Button>
+        )}
+        <Button type="button" variant="cta" disabled={saving || loadingCards || loadFailed} onClick={() => void addCard()}>
+          <Plus className="size-4" /> Novo Card
+        </Button>
       </div>
     </div>
-    {loadingCards ? <div className="flex justify-center py-8"><Loader2 className="animate-spin" /></div> : empty ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">A tabela ainda está vazia. Inicialize os quatro cards atuais ou crie um novo card pelo botão acima.</p> : <div className="space-y-4">
-      {cards.map((card, index) => <article key={card.id} className="space-y-3 rounded-xl border border-border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2"><span className="text-sm font-bold">Card {index + 1}</span><span className="text-xs text-muted-foreground">Ordem {card.sort_order}</span></div>
-          <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">{card.active ? "Visível" : "Oculto"}</span><Switch checked={card.active} onCheckedChange={value => void toggle(card, value)} aria-label={card.active ? "Ocultar card" : "Ativar card"} /><Button type="button" size="icon" variant="outline" disabled={index === 0 || saving} aria-label="Mover card para cima" onClick={() => void move(index, -1)}><ArrowUp className="size-4" /></Button><Button type="button" size="icon" variant="outline" disabled={index === cards.length - 1 || saving} aria-label="Mover card para baixo" onClick={() => void move(index, 1)}><ArrowDown className="size-4" /></Button><Button type="button" size="icon" variant="ghost" className="text-destructive" aria-label="Excluir card" onClick={() => void remove(card)}><Trash2 className="size-4" /></Button></div>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="space-y-1 text-xs font-semibold">Título<Input value={card.title} onChange={e => edit(card.id, { title: e.target.value })} /></label>
-          <label className="space-y-1 text-xs font-semibold">Texto do Botão<Input value={card.button_label} onChange={e => edit(card.id, { button_label: e.target.value })} /></label>
-          <label className="space-y-1 text-xs font-semibold">Ícone<select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={card.icon_name} onChange={e => edit(card.id, { icon_name: e.target.value })}>{ICON_OPTIONS.map(icon => <option key={icon} value={icon}>{icon}</option>)}</select></label>
-          <label className="space-y-1 text-xs font-semibold">Ação ao clicar<select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={card.action_type} onChange={e => edit(card.id, { action_type: e.target.value as InfoAction })}>{ACTION_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-          <label className="space-y-1 text-xs font-semibold md:col-span-2">Descrição<textarea className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={card.description} onChange={e => edit(card.id, { description: e.target.value })} /></label>
-          {card.action_type === "external_url" && <label className="space-y-1 text-xs font-semibold md:col-span-2">Link ou WhatsApp (URL completa)<Input value={card.action_target ?? ""} placeholder="https://wa.me/..." onChange={e => edit(card.id, { action_target: e.target.value })} /></label>}
-          {card.action_type === "map" && <label className="space-y-1 text-xs font-semibold md:col-span-2">Link do mapa (opcional)<Input value={card.action_target ?? ""} placeholder="Link do Google Maps" onChange={e => edit(card.id, { action_target: e.target.value })} /></label>}
-        </div>
-        <div className="flex justify-end"><Button type="button" variant="cta" size="sm" disabled={saving} onClick={() => void save(card)}><Save className="size-4" /> Salvar card</Button></div>
-      </article>)}
-      <Button type="button" variant="outline" disabled={saving} onClick={() => void addCard()}><Plus className="size-4" /> Novo Card</Button>
-    </div>}
+    {loadingCards ? (
+      <div className="flex justify-center py-8"><Loader2 className="animate-spin" /></div>
+    ) : loadFailed ? (
+      <div className="space-y-3 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p>Não foi possível consultar os cards. Nenhuma alteração foi feita.</p>
+        <Button type="button" variant="outline" disabled={saving} onClick={() => void reloadCards()}>Tentar novamente</Button>
+      </div>
+    ) : cards.length === 0 ? (
+      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        A tabela ainda está vazia. Inicialize os quatro cards atuais ou crie um novo card pelo botão acima.
+      </p>
+    ) : (
+      <div className="space-y-4">
+        {cards.map((card, index) => (
+          <article key={card.id} className="space-y-3 rounded-xl border border-border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold">Card {index + 1}</span>
+                <span className="text-xs text-muted-foreground">Ordem {card.sort_order}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">{card.active ? "Visível" : "Oculto"}</span>
+                <Switch checked={card.active} disabled={saving} onCheckedChange={value => void toggle(card, value)} aria-label={card.active ? "Ocultar card" : "Ativar card"} />
+                <Button type="button" size="icon" variant="outline" disabled={index === 0 || saving} aria-label="Mover card para cima" onClick={() => void move(index, -1)}><ArrowUp className="size-4" /></Button>
+                <Button type="button" size="icon" variant="outline" disabled={index === cards.length - 1 || saving} aria-label="Mover card para baixo" onClick={() => void move(index, 1)}><ArrowDown className="size-4" /></Button>
+                <Button type="button" size="icon" variant="ghost" className="text-destructive" disabled={saving} aria-label="Excluir card" onClick={() => void remove(card)}><Trash2 className="size-4" /></Button>
+              </div>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="space-y-1 text-xs font-semibold">Título<Input value={card.title} disabled={saving} onChange={e => edit(card.id, { title: e.target.value })} /></label>
+              <label className="space-y-1 text-xs font-semibold">Texto do Botão<Input value={card.button_label} disabled={saving} onChange={e => edit(card.id, { button_label: e.target.value })} /></label>
+              <label className="space-y-1 text-xs font-semibold">Ícone
+                <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={card.icon_name} disabled={saving} onChange={e => edit(card.id, { icon_name: e.target.value })}>
+                  {ICON_OPTIONS.map(icon => <option key={icon} value={icon}>{icon}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1 text-xs font-semibold">Ação ao clicar
+                <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={card.action_type} disabled={saving} onChange={e => edit(card.id, { action_type: e.target.value as InfoAction, action_target: e.target.value === "external_url" || e.target.value === "map" ? card.action_target : null })}>
+                  {ACTION_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1 text-xs font-semibold md:col-span-2">Descrição
+                <textarea className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={card.description} disabled={saving} onChange={e => edit(card.id, { description: e.target.value })} />
+              </label>
+              {(card.action_type === "external_url" || card.action_type === "map") && (
+                <label className="space-y-1 text-xs font-semibold md:col-span-2">
+                  {card.action_type === "map" ? "Link do mapa (opcional)" : "Link ou WhatsApp (URL completa)"}
+                  <Input value={card.action_target ?? ""} disabled={saving} placeholder={card.action_type === "map" ? "Link do Google Maps" : "https://wa.me/..."} onChange={e => edit(card.id, { action_target: e.target.value })} />
+                </label>
+              )}
+            </div>
+            <div className="flex justify-end">
+              <Button type="button" variant="cta" size="sm" disabled={saving} onClick={() => void save(card)}><Save className="size-4" /> Salvar card</Button>
+            </div>
+          </article>
+        ))}
+        <Button type="button" variant="outline" disabled={saving} onClick={() => void addCard()}><Plus className="size-4" /> Novo Card</Button>
+      </div>
+    )}
   </section>;
 }
