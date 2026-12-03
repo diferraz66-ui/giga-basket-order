@@ -82,7 +82,8 @@ export async function optimizeProductImage(file: File) {
       if (reduced && reduced.type === type) blob = reduced;
     }
 
-    const baseName = file.name.replace(/\\.[^/.]+$/, "") || "produto";
+    const extensionIndex = file.name.lastIndexOf(".");
+    const baseName = (extensionIndex > 0 ? file.name.slice(0, extensionIndex) : file.name) || "produto";
     const extension = type === "image/webp" ? "webp" : "jpg";
     return new File([blob], `${baseName}.${extension}`, { type, lastModified: Date.now() });
   } finally {
