@@ -148,7 +148,7 @@ export function useCatalogProducts(options: { publicCatalog?: boolean } = {}) {
   return {
     products: query.data ?? [],
     loading: query.isLoading,
-    error: query.isError,
+    error: query.isError && !query.data,
     reload: async () => { await query.refetch(); },
   };
 }
