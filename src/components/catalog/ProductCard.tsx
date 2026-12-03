@@ -65,7 +65,9 @@ export function ProductCard({
             alt={product.name}
             width={416}
             height={416}
-            loading="lazy"
+            loading={sequence !== undefined && sequence <= 4 ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={sequence !== undefined && sequence <= 4 ? "high" : undefined}
             className="h-full w-full object-contain p-1"
           />
           {sequence !== undefined && <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white">{String(sequence).padStart(2, "0")}</span>}
@@ -154,7 +156,9 @@ export function ProductCard({
           alt={product.name}
           width={816}
           height={816}
-          loading="lazy"
+          loading={sequence !== undefined && sequence <= 4 ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={sequence !== undefined && sequence <= 4 ? "high" : undefined}
           className="max-h-full max-w-full object-contain"
         />
         {sequence !== undefined && <span className="absolute bottom-2 right-2 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white">{String(sequence).padStart(2, "0")}</span>}
