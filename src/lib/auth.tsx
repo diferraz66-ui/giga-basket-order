@@ -43,9 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    supabase.auth.getSession().then(async ({ data }) => {
+    supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      if (data.session?.user) await loadProfile(data.session.user.id);
+      // A sessão fica disponível sem esperar a consulta secundária do perfil.
+      setLoading(false);
+      if (data.session?.user) void loadProfile(data.session.user.id);
+    }).catch(() => {
       setLoading(false);
     });
 
