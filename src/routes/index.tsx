@@ -102,10 +102,10 @@ function Catalog() {
 
   useEffect(() => {
     let active = true;
-    void (supabase as any).from("store_info_cards").select("*").eq("active", true).order("sort_order", { ascending: true })
+    void (supabase as any).from("store_info_cards").select("*").order("sort_order", { ascending: true })
       .then(({ data, error }: { data: StoreInfoCard[] | null; error: unknown }) => {
         if (!active || error) return;
-        setInfoCards(data && data.length > 0 ? data : DEFAULT_STORE_INFO_CARDS);
+        setInfoCards(data && data.length > 0 ? data.filter(card => card.active) : DEFAULT_STORE_INFO_CARDS);
       });
     return () => { active = false; };
   }, []);
