@@ -34,7 +34,7 @@ import {
 } from "@/data/catalog";
 import { formatBRL } from "@/lib/order";
 import { assignActiveProductNumbers, fetchAllProductRows, resolvePrimaryProductImage, resolveProductImage } from "@/lib/products";
-import { optimizeProductImage } from "@/lib/product-image";
+import { optimizeProductImage, PRODUCT_IMAGE_MAX_UPLOAD_SIZE, PRODUCT_IMAGE_SOURCE_MAX_SIZE } from "@/lib/product-image";
 import { sellerSubmissionFields } from "@/lib/product-submission";
 import {
   bulkPhotoDefaults,
@@ -318,7 +318,7 @@ export function ProductsPanel() {
       await reload();
     }
     if (failed)
-      toast.error(`${failed} foto(s) não foram cadastradas. Use imagens válidas de até 5 MB.`);
+      toast.error(`${failed} foto(s) não foram cadastradas. Use imagens válidas de até 20 MB; elas serão otimizadas automaticamente para até 600 KB.`);
   }
 
   return (
@@ -754,7 +754,7 @@ function ProductForm({
               </div>;
             })}
           </div>
-          <p className="text-xs text-muted-foreground">Até 800 × 800 pixels, WebP/JPEG. Máximo de 5 MB por imagem.</p>
+          <p className="text-xs text-muted-foreground">Até 1200 × 1200 pixels, WebP/JPEG. Fotos originais de até 20 MB são otimizadas para até 600 KB antes do envio.</p>
         </section>
         <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
