@@ -150,8 +150,8 @@ function StoreInfoCardsManager() {
     [next[index], next[target]] = [next[target], next[index]];
     const reordered = next.map((card, position) => ({ ...card, sort_order: position + 1 }));
     setCards(reordered);
-    const { error } = await db.from("store_info_cards").upsert(reordered.map(({ id, sort_order }) => ({ id, sort_order })), { onConflict: "id" });
-    if (error) { toast.error("Não foi possível alterar a ordem."); await reloadCards(); }
+    const results = await Promise.all(reordered.map(card => db.from("store_info_cards").update({ sort_order: card.sort_order }).eq("id", card.id)));
+    if (results.some(result => result.error)) { toast.error("Não foi possível alterar a ordem."); await reloadCards(); }
   }
   async function remove(card: InfoCard) {
     if (!window.confirm(`Excluir o card "${card.title}"?`)) return;
@@ -164,10 +164,10 @@ function StoreInfoCardsManager() {
       <div><h3 className="font-bold">Cards Informativos da Vitrine</h3><p className="text-xs text-muted-foreground">Edite os atalhos exibidos na faixa vermelha da vitrine pública.</p></div>
       <div className="flex gap-2">
         {empty && <Button type="button" variant="outline" disabled={saving} onClick={() => void initialize()}><Plus className="size-4" /> Inicializar os 4 Cards Padrão</Button>}
-        {!empty && <Button type="button" variant="cta" disabled={saving} onClick={() => void addCard()}><Plus className="size-4" /> Novo Card</Button>}
+        <Button type="button" variant="cta" disabled={saving} onClick={() => void addCard()}><Plus className="size-4" /> Novo Card</Button>
       </div>
     </div>
-    {loadingCards ? <div className="flex justify-center py-8"><Loader2 className="animate-spin" /></div> : empty ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">A tabela ainda está vazia. Inicialize os quatro cards atuais ou adicione um novo card.</p> : <div className="space-y-4">
+    {loadingCards ? <div className="flex justify-center py-8"><Loader2 className="animate-spin" /></div> : empty ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">A tabela ainda está vazia. Inicialize os quatro cards atuais ou crie um novo card pelo botão acima.</p> : <div className="space-y-4">
       {cards.map((card, index) => <article key={card.id} className="space-y-3 rounded-xl border border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2"><span className="text-sm font-bold">Card {index + 1}</span><span className="text-xs text-muted-foreground">Ordem {card.sort_order}</span></div>
